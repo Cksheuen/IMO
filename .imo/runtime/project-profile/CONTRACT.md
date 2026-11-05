@@ -60,7 +60,7 @@ Rules:
 
 | Status | Meaning | Context behavior |
 | --- | --- | --- |
-| `missing` | no profile exists | inject missing-state hint only |
+| `missing` | no profile exists | omit the project profile section |
 | `current` | profile matches cheap fingerprint checks | inject bounded summary |
 | `stale` | profile may drift from repo state | inject summary plus stale warning |
 | `invalid` | schema or required files are broken | do not inject profile summary |
@@ -100,7 +100,6 @@ explicit user instruction
 > repository hard rules / specs
 > current local neighboring patterns
 > project profile
-> active IMO learning digest
 > generic agent training defaults
 ```
 

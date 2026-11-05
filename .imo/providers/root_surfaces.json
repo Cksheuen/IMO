@@ -10,13 +10,7 @@
   "skill_surfaces": {
     "product_projection_root": "skills",
     "product_source_root": ".imo/product/skills",
-    "external": [
-      {
-        "path": "skills/pencil-design",
-        "provider": "market-skills",
-        "reason": "market-sourced design skill kept outside `.imo/product/skills` unless a future adoption task changes ownership"
-      }
-    ]
+    "external": []
   },
   "gitignore_contract": {
     "allowed_root_whitelist": [

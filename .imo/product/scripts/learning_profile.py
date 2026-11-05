@@ -414,31 +414,39 @@ def user_profile_context_lines(
         return []
     if profile is None or profile.get("status") != "enabled" or _validate_user_profile(profile):
         return []
-    lines: list[str] = []
-    summary = profile.get("summary", {})
-    if isinstance(summary, dict):
-        short_context = summary.get("short_context")
-        if isinstance(short_context, str) and short_context.strip():
-            lines.append(f"- summary: {_compact_text(short_context, min(360, max_chars))}")
-    preferences = profile.get("preferences", {})
-    if isinstance(preferences, dict):
-        for key in USER_PROFILE_PREFERENCE_KEYS:
-            values = preferences.get(key)
-            if not isinstance(values, list) or not values:
-                continue
-            compact_values = [_compact_text(str(value), 180) for value in values[:2] if str(value).strip()]
-            if compact_values:
-                lines.append(f"- {key}: {'; '.join(compact_values)}")
-            if len(lines) >= max_lines:
-                break
-    total = 0
-    bounded: list[str] = []
-    for line in lines:
-        next_total = total + len(line)
-        if next_total > max_chars:
-            break
-        bounded.append(line)
-        total = next_total
-        if len(bounded) >= max_lines:
-            break
+    summary = f"- summary: {_compact_text(profile['summary']['short_context'], 360)}"
+    items = [(key, f"  - {_compact_text(value, 220)}")
+             for key in USER_PROFILE_PREFERENCE_KEYS for value in profile['preferences'][key]]
+
+    def omission(count: int) -> str:
+        return f"- ({count} profile items omitted; run imo learning profile inspect)"
+
+    def fits(lines: list[str]) -> bool:
+        return len(lines) <= max_lines and len("\n".join(lines)) <= max_chars
+
+    lines = [summary]
+    previous_key = None
+    for key, item in items:
+        if key != previous_key:
+            lines.append(f"- {key}:")
+        lines.append(item)
+        previous_key = key
+    if fits(lines):
+        return lines
+
+    # Reserve the final omission line before admitting any complete item/group.
+    marker = [omission(len(items))] if items else []
+    summary_room = max_chars - len('- summary: ') - sum(len(line) + 1 for line in marker)
+    if summary_room < 3 or max_lines <= len(marker):
+        return marker if fits(marker) else []
+    bounded = [f"- summary: {_compact_text(profile['summary']['short_context'], min(360, summary_room))}"]
+    previous_key = None
+    for index, (key, item) in enumerate(items):
+        addition = ([f"- {key}:"] if key != previous_key else []) + [item]
+        remaining = len(items) - index - 1
+        tail = [omission(remaining)] if remaining else []
+        if not fits(bounded + addition + tail):
+            return bounded + [omission(len(items) - index)]
+        bounded.extend(addition)
+        previous_key = key
     return bounded

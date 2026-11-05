@@ -1,4 +1,4 @@
-# IMO Cross-Device Update Handoff
+# IMO Cross-Device Updates
 
 This file is the tracked update handoff for agents that need to refresh IMO on
 another device or inside another repository.
@@ -21,8 +21,6 @@ archive/old-main-2026-05-31
 ## Update-Method Sync Rule
 
 Every IMO release or migration task must review this file before finishing.
-This requirement is also an active product rule:
-`.imo/product/rules/update-handoff.md`.
 
 Update this file whenever the task changes any of these surfaces:
 
@@ -31,8 +29,6 @@ Update this file whenever the task changes any of these surfaces:
 - `./imo global install`, `global migrate`, `global uninstall`, or global shim behavior
 - project/global runtime-state layout under `~/.imo/projects/` or `~/.imo/runtime/`
 - Codex context hook install, dedupe, or invocation behavior
-- identity-veil gate hook, policy schema, or per-host PreToolUse registration
-  behavior (`./imo veil install/uninstall`)
 - required verification commands for source or installed targets
 - manual steps an agent must follow on another device
 
@@ -180,40 +176,6 @@ Verify from the target repository:
 imo global status
 imo codex context --empty --stats
 ```
-
-## Identity Veil On Another Device
-
-The veil never installs with `global install`. On a device that wants the
-host-enforced black box:
-
-```bash
-./imo veil selftest
-./imo veil register            # interactive, in your own terminal; maps a real CLI to a handle
-./imo veil install --apply --host both   # dry run without --apply
-./imo veil status
-```
-
-`register` is TTY-only and reads the real command/path without echoing it into
-an agent conversation; it assigns a neutral `org-cli-N`/`org-config-N` handle.
-After registering, run that tool's `--help` once yourself and add any
-organization words still visible in its output to the local policy patterns
-(or set the handle to `opaque`).
-
-This projects `veil-gate.sh` and `veil-context.sh` under `~/.imo/hooks/` and
-adds a `PreToolUse` gate plus a `SessionStart` handle announcement to
-`~/.claude/settings.json` and `~/.codex/hooks.json`, keeping a manifest under
-`~/.imo/install/identity-veil/`. Use `--gate-only` to skip the announcement.
-Uninstall with `./imo veil uninstall --apply`; third-party hooks and the
-standard Codex context hook are preserved. Verify the gate denies a marked
-call (exit 2), allows an ordinary command (exit 0), and `veil context` lists
-only neutral handles.
-
-The real command/path mapping lives only in
-`~/.imo/runtime/identity-veil/policy.json`, which is machine-local by design
-so tracked source stays free of organization identifiers. It is not synced
-through git; on each device run `./imo veil policy init`, replace the example
-placeholders with that device's real mapping, then verify with
-`./imo veil status`.
 
 ## First Install On A New Device
 

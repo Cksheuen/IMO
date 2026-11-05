@@ -53,7 +53,6 @@ SELECTED_SOURCE_CANDIDATES = [
     ".imo/product/scripts/verify.py",
     ".imo/product/scripts/codex_context.py",
     ".imo/product/scripts/defensive_audit.py",
-    ".imo/product/scripts/learning_events.py",
     ".imo/product/scripts/metrics.py",
     ".imo/product/scripts/observability_events.py",
     ".imo/product/scripts/project_profile.py",
@@ -62,7 +61,6 @@ SELECTED_SOURCE_CANDIDATES = [
     ".imo/product/rules/chameleon.md",
     ".imo/product/rules/rules.json",
     ".imo/learning/CONTRACT.md",
-    ".imo/learning/schemas/event.schema.json",
 ]
 
 
@@ -446,7 +444,7 @@ def context_lines(max_lines: int = MAX_CONTEXT_LINES, max_chars: int = MAX_CONTE
     info = status_info()
     status = info["status"]
     if status == "missing":
-        return ["- status: missing (run `./imo profile refresh` after major project updates)."]
+        return []
     if status == "invalid":
         return [f"- status: invalid ({info.get('reason', 'unknown error')})."]
 

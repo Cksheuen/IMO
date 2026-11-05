@@ -8,7 +8,7 @@ source and must not become a second implementation source.
 ## Ownership
 
 - `modules.json` is the machine-readable source for module classification,
-  lifecycle, dependencies, integration modes, and learning access.
+  lifecycle, dependencies, and integration modes.
 - `MODULE_CLASSIFICATION.md` explains the classification model without
   duplicating the registry.
 - Framework-owned policy may live here even when execution is provider-backed.

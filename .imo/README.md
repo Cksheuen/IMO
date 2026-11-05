@@ -1,7 +1,7 @@
 # IMO
 
 `.imo/` is the canonical source for IMO capabilities, stable runtime contracts,
-learning policy, and the global CLI. Consumer repositories need no local IMO
+user profiles, and the global CLI. Consumer repositories need no local IMO
 installation; mutable state lives under `~/.imo/`.
 
 ## Start here
@@ -11,8 +11,9 @@ installation; mutable state lives under `~/.imo/`.
 ./imo budget audit
 ./imo defensive audit
 ./imo profile status
-./imo learning list
+./imo learning profile status
 ./imo metrics status
+./imo usage
 ./imo codex context --empty --stats
 ./imo verify
 ```
@@ -46,7 +47,7 @@ Verification uses the Python standard library; no virtual environment is require
 - `RUNBOOK.md`: compact acceptance commands.
 - `UPDATE.md`: cross-device update and managed-file rules.
 - `product/`: canonical scripts, rules, and skills.
-- `learning/`: learning policy and schemas.
+- `learning/`: user-profile contract and schema.
 - `providers/`: optional external capability metadata.
 - `runtime/`: stable runtime contracts.
 

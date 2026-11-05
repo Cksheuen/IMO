@@ -35,7 +35,6 @@ Use this priority order:
 explicit user instruction
 > repository hard rules / specs
 > local neighboring implementation patterns
-> active IMO learning digest
 > generic agent training defaults
 ```
 

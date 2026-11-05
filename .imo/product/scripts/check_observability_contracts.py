@@ -36,7 +36,7 @@ REQUIRED_EVENT_TYPES = {
     "metrics_viewed",
     "orchestrate_worker_event",
 }
-REQUIRED_PLANES = {"command", "verify", "learning", "profile", "provider", "hook", "orchestrate"}
+REQUIRED_PLANES = {"command", "verify", "profile", "provider", "hook", "orchestrate"}
 REQUIRED_OUTCOMES = {"ok", "error", "timeout", "skipped", "cancelled"}
 
 

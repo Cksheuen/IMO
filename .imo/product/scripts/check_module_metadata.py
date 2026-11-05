@@ -22,7 +22,6 @@ REQUIRED_FIELDS = {
     "default_enabled",
     "allowed_integration_modes",
     "external_dependencies",
-    "learning_access",
 }
 
 
@@ -64,14 +63,6 @@ def _validate_module(module: dict[str, Any], allowed_classifications: set[str], 
     dependencies = module.get("external_dependencies")
     if not isinstance(dependencies, list) or any(not _is_non_empty_string(item) for item in dependencies):
         errors.append(f"{module_id}: external_dependencies must be a list of strings")
-
-    learning_access = module.get("learning_access")
-    if not isinstance(learning_access, dict):
-        errors.append(f"{module_id}: learning_access must be an object")
-    else:
-        for field in ("read_digest", "write_signals"):
-            if not isinstance(learning_access.get(field), bool):
-                errors.append(f"{module_id}: learning_access.{field} must be boolean")
 
     owner_surface = module.get("owner_surface")
     if _is_non_empty_string(owner_surface):

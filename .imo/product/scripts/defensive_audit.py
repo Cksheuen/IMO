@@ -122,23 +122,6 @@ def _build_findings() -> list[dict[str, Any]]:
             )
         )
 
-    match = _first_match(".imo/product/scripts/learning.py", r"no active digest found|no raw signals found|no candidates found")
-    if match:
-        findings.append(
-            _finding(
-                finding_id="keep-learning-empty-state",
-                category="keep",
-                severity="info",
-                match=match,
-                occurrences=sum(
-                    _count_matches(".imo/product/scripts/learning.py", pattern)
-                    for pattern in (r"no active digest found", r"no raw signals found", r"no candidates found")
-                ),
-                reason="Learning list commands treat absent runtime files as explicit empty states.",
-                recommendation="Keep empty list behavior for list commands; keep inspect/promote errors caller-visible.",
-            )
-        )
-
     match = _first_match(".imo/BOUNDARY.md", r"Provider failures must degrade")
     if match:
         findings.append(

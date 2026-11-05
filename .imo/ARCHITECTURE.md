@@ -23,7 +23,7 @@ learning state, observability events, and caches live under
 ## Context path
 
 `imo codex context` emits a compact advisory router. It reads cached project
-and reviewed learning summaries, never scans the repository or refreshes state
+and user profiles, never scans the repository or refreshes state
 at prompt time, and stays within mode budgets. Detailed contracts and skills
 are loaded on demand through `KNOWLEDGE.md` and skill entrypoints.
 
@@ -33,15 +33,3 @@ are loaded on demand through `KNOWLEDGE.md` and skill entrypoints.
 They write no framework files into a consumer repository. `imo uninstall`
 retains a compatibility cleanup path for old managed direct-run profiles and
 never removes global or project runtime knowledge by default.
-
-The identity veil is an independent, opt-in safety path. `imo veil install
---apply` projects a generated PreToolUse gate hook and, by default, a
-SessionStart context hook under `~/.imo/hooks/`, registering each per chosen
-host (`~/.claude/settings.json`, `~/.codex/hooks.json`) without touching
-foreign registrations. The context hook announces neutral tool handles so a
-session never needs to emit a real command name; `--gate-only` omits it. The
-veil keeps a dedicated manifest under `~/.imo/install/identity-veil/`, is
-never part of default `global install`, and is fully removed by
-`imo veil uninstall --apply`. The gate redirects identity-marked calls and
-files to `imo veil run`/`imo veil read`, which return only graded redacted
-envelopes addressed by neutral handles; the veil never logs argv or raw output.

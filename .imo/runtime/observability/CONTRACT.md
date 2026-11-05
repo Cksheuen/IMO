@@ -9,7 +9,6 @@ Observability covers compact operational facts for:
 
 - command execution
 - verification checks
-- learning metrics bridge
 - profile status visibility
 
 It does not own repository task state, host-output projection, remote telemetry,
@@ -43,7 +42,7 @@ created_at: timestamp
 event_type: stable enum id
 trace_id: trace-id
 span_id: span-id
-plane: command|verify|learning|profile|provider|hook|orchestrate
+plane: command|verify|profile|provider|hook|orchestrate
 component: producer id
 operation: stable operation id
 phase: start|progress|end|skip
@@ -61,7 +60,6 @@ Allowed optional fields are compact ids, counts, and categories such as
 Events must not contain:
 
 - raw user prompts
-- full candidate summaries
 - source file content
 - credentials, tokens, or environment secrets
 - full command arguments

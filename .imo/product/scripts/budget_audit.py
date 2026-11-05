@@ -143,7 +143,6 @@ def _imo_context(root: Path) -> dict[str, Any] | None:
     env = os.environ.copy()
     env.update(
         IMO_DISABLE_EVENTS="1",
-        IMO_DISABLE_LEARNING_EVENTS="1",
         IMO_DISABLE_OBSERVABILITY_EVENTS="1",
     )
     result = subprocess.run(

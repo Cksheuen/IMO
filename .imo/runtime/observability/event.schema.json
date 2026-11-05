@@ -60,7 +60,6 @@
       "enum": [
         "command",
         "verify",
-        "learning",
         "profile",
         "provider",
         "hook",

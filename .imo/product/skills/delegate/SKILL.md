@@ -14,18 +14,13 @@ Delegate when the task fits in a short spec file, the files it may touch are cle
 ## Start a worker
 
 ```bash
-test "$HERDR_ENV" = 1 || echo "not inside Herdr"
-herdr pane layout --pane "$HERDR_PANE_ID"            # pick direction: right if wide, down if narrow
-herdr pane split --current --direction down --cwd <repo> --no-focus      # -> .result.pane.pane_id
-herdr agent start <name> --kind codex --pane <pane_id> -- --profile imo-worker \
-  -m gpt-6-astra -c model_reasoning_effort=medium -s workspace-write -a never
-herdr agent send-keys <name> esc
+python3 <skill-dir>/scripts/start_worker.py <name> --cwd <repo> [--model MODEL] [--effort LEVEL]
 ```
 
-- `gpt-6-astra` at medium effort is the user's chosen worker model. Use `-s read-only` for scans and reviews.
-- `--profile imo-worker` (installed by `imo global install`) turns off plugins, memories and the skill list for the worker: startup measured 24,241 -> 7,966 tokens. Drop it if the profile is missing.
-- The `esc` closes Codex's startup "hooks need review" screen if one appears (it otherwise swallows the first prompt) and is harmless if none does. Never approve hooks for the user.
-- The sandbox blocks writes outside `<repo>`. If a check must write elsewhere, add `-c 'sandbox_workspace_write.writable_roots=["<dir>"]'`.
+`<skill-dir>` is this skill's directory. Run inside Herdr; the helper selects the split direction, injects lean worker context, uses `imo-worker` when installed, skips startup prompts, and returns ready JSON with the pane, model and effort. Never update Codex or trust hooks for the user.
+
+- Pass the model and effort the user names: `astra-xhigh` means `--model gpt-6-astra --effort xhigh`. With neither named, omit both for `gpt-6-astra` and the Codex config's default effort. Use `--read-only` for scans and reviews.
+- Workers keep configured Codex permission profiles; if a check must write outside `<repo>`, append `-- --add-dir <dir>`.
 - For large or risky changes, give the worker a git worktree so the user's live files stay untouched.
 
 ## Hand off
@@ -43,14 +38,14 @@ Two workers at once only when their file sets do not overlap; say so in each pro
 ## Check
 
 ```bash
-herdr agent read <name> --source recent-unwrapped --lines 40     # the report
+python3 <skill-dir>/scripts/worker_report.py <spec-file>
 ```
 
-The report is a claim, not proof. Check yourself: `git status`, `git diff --stat`, run the check, read the diff of the important files. Fix small things yourself; send bigger misses back to the same worker with the exact failure.
+The report is a claim, not proof. Check yourself: `git status`, `git diff --stat`, run the check, read the full diff. Send misses back to the same worker with the exact failure; fix code yourself only when the user asked for direct work.
 
 ## Second-opinion review
 
-Start a worker with `-s read-only` and prompt: "Review `git diff <base>` for bugs. List only actionable findings as file:line + why." Verify each finding before acting on it.
+Start a worker with `--read-only` and prompt: "Review `git diff <base>` for bugs. List only actionable findings as file:line + why." Verify each finding before acting on it.
 
 ## Finish
 

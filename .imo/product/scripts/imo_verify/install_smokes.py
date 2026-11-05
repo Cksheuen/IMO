@@ -150,9 +150,9 @@ def _run_install_smoke() -> bool:
             print("[imo verify] failed: project registration shape", file=sys.stderr)
             return False
 
-        runtime_digest = registrations[0].parent / "runtime/learning/digest.json"
-        runtime_digest.parent.mkdir(parents=True, exist_ok=True)
-        runtime_digest.write_text('{"items":[{"id":"keep"}]}\n', encoding="utf-8")
+        runtime_state = registrations[0].parent / "runtime/project-profile.json"
+        runtime_state.parent.mkdir(parents=True, exist_ok=True)
+        runtime_state.write_text('{"preserve":true}\n', encoding="utf-8")
 
         legacy_text = "#!/usr/bin/env bash\necho legacy\n"
         legacy_file = target / "imo"
@@ -193,7 +193,7 @@ def _run_install_smoke() -> bool:
         if "IMO:START" in (target / ".gitignore").read_text(encoding="utf-8"):
             print("[imo verify] failed: legacy gitignore block remained", file=sys.stderr)
             return False
-        if not runtime_digest.is_file() or registrations[0].exists():
+        if not runtime_state.is_file() or registrations[0].exists():
             print("[imo verify] failed: uninstall did not preserve runtime or remove registration", file=sys.stderr)
             return False
 

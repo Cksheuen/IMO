@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -159,6 +160,19 @@ def _run_project_profile_smoke() -> bool:
             print("[imo verify] failed: profile inspect created runtime state", file=sys.stderr)
             return False
 
+        for mode in ("compact", "standard"):
+            context = subprocess.run(
+                ["./imo", "codex", "context", "--empty", "--mode", mode],
+                cwd=ROOT, env=no_event_env(), capture_output=True, text=True, check=True,
+            )
+            rendered = json.loads(context.stdout)["hookSpecificOutput"]["additionalContext"]
+            if "Project profile:" in rendered or "status: missing" in rendered:
+                print(f"[imo verify] failed: {mode} injected a missing project profile", file=sys.stderr)
+                return False
+        if runtime_dir.exists():
+            print("[imo verify] failed: context created project profile state", file=sys.stderr)
+            return False
+
         refreshed = subprocess.run(
             ["./imo", "profile", "refresh"],
             cwd=ROOT,
@@ -201,21 +215,15 @@ def _run_project_profile_smoke() -> bool:
             print("[imo verify] failed: profile inspect after refresh", file=sys.stderr)
             return False
 
-        context = subprocess.run(
-            ["./imo", "codex", "context", "--empty"],
-            cwd=ROOT,
-            env=no_event_env(),
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        if context.returncode != 0:
-            print("[imo verify] failed: codex context with profile", file=sys.stderr)
-            return False
-        if "Project profile:" not in context.stdout or "profile is guidance" not in context.stdout:
-            print("[imo verify] failed: profile summary missing from context", file=sys.stderr)
-            return False
+        for mode in ("compact", "standard"):
+            context = subprocess.run(
+                ["./imo", "codex", "context", "--empty", "--mode", mode],
+                cwd=ROOT, env=no_event_env(), capture_output=True, text=True, check=True,
+            )
+            rendered = json.loads(context.stdout)["hookSpecificOutput"]["additionalContext"]
+            if "Project profile:" not in rendered or "profile is guidance" not in rendered:
+                print(f"[imo verify] failed: {mode} profile summary missing from context", file=sys.stderr)
+                return False
 
         cleared = subprocess.run(
             ["./imo", "profile", "clear"],

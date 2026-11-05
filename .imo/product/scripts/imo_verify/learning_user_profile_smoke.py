@@ -7,6 +7,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+
+import learning_profile
 
 from .runner import ROOT
 
@@ -90,12 +93,54 @@ def _run_learning_user_profile_smoke() -> bool:
             print("[imo verify] failed: profile context stats", file=sys.stderr)
             return False
         stats_payload = json.loads(stats.stdout)
-        if stats_payload.get("total_chars", 2201) > stats_payload.get("budget_chars", 0):
+        if stats_payload.get("total_chars", 5901) > stats_payload.get("budget_chars", 0):
             print("[imo verify] failed: profile context exceeded budget", file=sys.stderr)
             return False
         if "user_profile" not in stats_payload.get("sections", {}):
             print("[imo verify] failed: profile section missing from context stats", file=sys.stderr)
             return False
+
+        # A representative 25-item profile must survive the actual hook renderer.
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+        sizes = {"meaning_model": 13, "communication": 4, "workflow": 4, "review_style": 2, "tool_use": 2}
+        profile['preferences'] = {
+            key: [(f"{key} preference {index + 1}: " +
+                   "Use current evidence and preserve the agreed scope. " * 3)[:140]
+                  for index in range(count)]
+            for key, count in sizes.items()
+        }
+        profile_path.write_text(json.dumps(profile), encoding="utf-8")
+        for mode in ('compact', 'standard'):
+            preview = run(['./imo', 'codex', 'context', '--empty', '--mode', mode])
+            assert preview.returncode == 0, preview.stderr
+            rendered = json.loads(preview.stdout)['hookSpecificOutput']['additionalContext']
+            expected_omitted = 24 if mode == 'compact' else 0
+            assert rendered.count('\n  - ') == 25 - expected_omitted, f'{mode}: profile item count'
+            if expected_omitted:
+                assert f'- ({expected_omitted} profile items omitted; run imo learning profile inspect)' in rendered
+                assert '- meaning_model:\n  - ' + profile['preferences']['meaning_model'][0] in rendered
+            else:
+                assert 'profile items omitted' not in rendered
+                for values in profile['preferences'].values():
+                    assert all('  - ' + value in rendered for value in values), f'{mode}: profile item missing'
+                positions = [rendered.index(f'- {key}:') for key in sizes]
+                assert positions == sorted(positions), f'{mode}: profile key order'
+                rules = json.loads((ROOT / '.imo/product/rules/rules.json').read_text())['rules']
+                for rule in rules[:5]:
+                    assert f"- {rule['name']}: {rule['context_summary']}" in rendered, f'{mode}: rule truncated'
+
+        with patch.object(learning_profile, '_load_user_profile', return_value=(profile, None)):
+            for line_limit, char_limit in ((4, 500), (8, 1000), (32, 600), (1, 80)):
+                lines = learning_profile.user_profile_context_lines(line_limit, char_limit)
+                count = sum(line.startswith('  - ') for line in lines)
+                assert len(lines) <= line_limit and len('\n'.join(lines)) <= char_limit
+                assert lines[-1] == f'- ({25 - count} profile items omitted; run imo learning profile inspect)'
+                assert all(not line.endswith(':') or lines[index + 1].startswith('  - ')
+                           for index, line in enumerate(lines))
+            profile['preferences']['meaning_model'][0] = 'Long item ' * 40
+            lines = learning_profile.user_profile_context_lines(40, 5000)
+            assert len(lines[2][4:]) == 220 and lines[2].endswith('...'), 'profile item cap'
+        print('[imo verify] ok: 25 profile items, whole-item omissions and rule summaries')
 
         disabled = run(["./imo", "learning", "profile", "disable"])
         if disabled.returncode != 0:

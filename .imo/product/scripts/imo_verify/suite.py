@@ -10,16 +10,10 @@ from .global_config_smoke import _run_global_config_smoke
 from .global_project_smokes import _run_global_project_scope_smoke
 from .install_smokes import _run_install_smoke, _run_root_resolver_smoke
 from .learning_smokes import (
-    _run_learning_candidate_smoke,
     _run_learning_context_smoke,
-    _run_learning_deferred_review_smoke,
-    _run_learning_digest_smoke,
-    _run_learning_signal_smoke,
-    _run_learning_telemetry_smoke,
     _run_learning_user_profile_smoke,
 )
 from .observability_smokes import _run_observability_smoke
-from .identity_veil_smoke import run_identity_veil_smoke
 from .other_smokes import (
     _run_budget_audit_smoke,
     _run_defensive_audit_smoke,
@@ -29,6 +23,7 @@ from .package_smokes import _run_package_smoke
 from .runner import isolated_fixture_runtime, run_check
 from .skill_semantics_smoke import _run_skill_semantics_smoke
 from .tracked_references_smoke import _run_tracked_references_smoke
+from .usage_report_smoke import _run_usage_report_smoke
 from .static_contracts import build_static_checks
 
 
@@ -110,18 +105,13 @@ def _execute_suite(trace_id: str, parent_span_id: str) -> int:
         _run_global_config_smoke,
         _run_skill_semantics_smoke,
         _run_tracked_references_smoke,
-        _run_learning_signal_smoke,
         _run_budget_audit_smoke,
         _run_defensive_audit_smoke,
-        _run_learning_candidate_smoke,
-        _run_learning_digest_smoke,
         _run_learning_context_smoke,
         _run_learning_user_profile_smoke,
-        _run_learning_deferred_review_smoke,
-        _run_learning_telemetry_smoke,
         _run_observability_smoke,
+        _run_usage_report_smoke,
         _run_project_profile_smoke,
-        run_identity_veil_smoke,
         _run_package_smoke,
         _run_global_project_scope_smoke,
         _run_root_resolver_smoke,

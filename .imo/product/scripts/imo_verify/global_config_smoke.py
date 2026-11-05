@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 import hashlib
 import json
 import os
@@ -51,6 +52,8 @@ def _assert_installed(global_root: Path, codex_root: Path) -> None:
     payload = json.loads(proc.stdout)
     assert payload["healthy"] is True, "status reports unhealthy"
     assert set(payload["states"].values()) == {"present"}, "states not all present"
+    instructions = (global_root / 'install/codex/AGENTS.md').read_text(encoding='utf-8')
+    assert 'no `<imo-context>` block, tell the user once' in instructions and 'Codex `/hooks` -> trust it' in instructions
     assert "claude_codex_bridge" not in payload, "retired Claude/Codex bridge status leaked into diagnostics"
 
     ownership = json.loads(
@@ -61,6 +64,57 @@ def _assert_installed(global_root: Path, codex_root: Path) -> None:
 
     proc = _run(global_root, codex_root, "doctor", "--json")
     assert proc.returncode == 0, f"doctor failed: {proc.stderr}"
+    assert all(counts == {'sessions': 0, 'sessions_with_context': 0}
+               for counts in json.loads(proc.stdout)['context_reach'].values()), 'doctor escaped isolated host roots'
+
+
+def _assert_context_reach(base: Path) -> None:
+    global_root, codex_root = base / 'global', base / 'codex'
+    _assert_installed(global_root, codex_root)
+    claude_root = base / 'codex-claude'
+    today = date.today()
+    block = '<imo-context>fixture context</imo-context>'
+    histories = []
+    for host, root in (('codex', codex_root), ('claude', claude_root)):
+        for index in range(6):
+            stamp = (today if index < 5 else today - timedelta(days=9)).isoformat() + 'T12:00:00Z'
+            if host == 'codex':
+                rows = [{'type': 'session_meta', 'timestamp': stamp,
+                         'payload': {'id': f'reach-{index}', 'source': 'cli', 'cwd': str(base), 'timestamp': stamp}}]
+                if index == 0:
+                    rows.append({'type': 'response_item', 'payload': {'type': 'message', 'role': 'developer',
+                                 'content': [{'type': 'input_text', 'text': block}]}})
+                path = root / 'sessions' / f'reach-{index}.jsonl'
+            else:
+                rows = [{'type': 'user', 'timestamp': stamp, 'cwd': str(base), 'message': {'content': block}}]
+                path = root / 'projects/sample' / f'reach-{index}.jsonl'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+            histories.append(path)
+    before = {path: (path.stat().st_mtime_ns, _sha(path)) for path in histories}
+    doctor = _run(global_root, codex_root, 'doctor', '--json')
+    assert doctor.returncode == 0, doctor.stderr
+    payload = json.loads(doctor.stdout)
+    assert set(payload['states'].values()) == {'present'}
+    assert payload['healthy'] is True and payload['issues'] == []
+    assert payload['context_reach'] == {'claude': {'sessions': 5, 'sessions_with_context': 5},
+                                        'codex': {'sessions': 5, 'sessions_with_context': 1}}
+    warning = 'Warning: codex/main context reach 1/5 (20%); check Codex /hooks trust.'
+    assert payload['context_warnings'] == [warning]
+    assert payload['context_window'] == {'since': (today - timedelta(days=7)).isoformat(), 'until': today.isoformat()}
+    text_doctor = _run(global_root, codex_root, 'doctor')
+    assert text_doctor.returncode == 0, text_doctor.stderr
+    text = text_doctor.stdout
+    assert 'Context reach (last 7 days): codex/main 1/5' in text
+    assert 'Context reach (last 7 days): claude/main 5/5' in text
+    assert warning in text
+    assert 'issues: none' in text and 'healthy: yes' in text
+    status = json.loads(_run(global_root, codex_root, 'status', '--json').stdout)
+    assert status['healthy'] is True and 'context_reach' not in status
+    claude_only = _run(global_root, codex_root, 'doctor', '--host', 'claude', '--json')
+    assert claude_only.returncode == 0
+    assert set(json.loads(claude_only.stdout)['context_reach']) == {'claude'}
+    assert {path: (path.stat().st_mtime_ns, _sha(path)) for path in histories} == before
 
 
 def _assert_managed_block_boundary(global_root: Path, codex_root: Path) -> None:
@@ -133,7 +187,7 @@ def _assert_both_hosts(base: Path) -> None:
     proc = _run(global_root, codex_root, "install", "--host", "both", "--apply")
     assert proc.returncode == 0, proc.stderr
     for root in (codex_root, claude):
-        assert len(list((root / "skills").iterdir())) == 6
+        assert len(list((root / "skills").iterdir())) == 5
         assert all(path.is_symlink() for path in (root / "skills").iterdir())
     hooks = json.loads((codex_root / "hooks.json").read_text())["hooks"]
     assert hooks["SessionStart"][0]["hooks"][0]["command"] == command
@@ -244,6 +298,7 @@ def _run_global_config_smoke() -> bool:
             codex_root = base / "codex"
             _assert_both_hosts(base / "both")
             _assert_host_boundaries(base / "boundaries")
+            _assert_context_reach(base / "reach")
             _assert_installed(global_root, codex_root)
             _assert_managed_block_boundary(global_root, codex_root)
             _assert_uninstall_preserves_user_content(

@@ -29,7 +29,7 @@ EVENT_TYPES = {
     "metrics_viewed",
     "orchestrate_worker_event",
 }
-PLANES = {"command", "verify", "learning", "profile", "provider", "hook", "orchestrate"}
+PLANES = {"command", "verify", "profile", "provider", "hook", "orchestrate"}
 PHASES = {"start", "progress", "end", "skip"}
 OUTCOMES = {"ok", "error", "timeout", "skipped", "cancelled"}
 PRIVACY_CLASSES = {"public", "project_private", "sensitive"}

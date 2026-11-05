@@ -16,22 +16,16 @@
 - `global_config.py` `status`/`doctor` explicitly report `present`, `missing`,
   `modified`, `stale`, and `conflict`; install without `--apply` performs the
   same conflict preflight without writing.
-- `codex_context.py` emits advisory context capped at `1200 / 2200 / 4000`
-  characters for compact, standard, and full modes.
+- `codex_context.py` emits advisory context, with caps of `1400 / 5900 / 1400`
+  characters for compact, standard, and worker modes.
 - `project_profile.py` refreshes cached conventions only on explicit command.
-- `identity_veil.py` is the opt-in identity black box: it classifies marked
-  commands/files, executes or reads them locally, and emits graded
-  `clear`/`sanitize`/`opaque` envelopes that never carry argv or opaque bytes.
-  Its `gate` subcommand implements the shared PreToolUse deny protocol;
-  install/uninstall manage one bounded per-host registration with a dedicated
-  manifest and never run under default `global install`.
-- `learning.py` is a compatibility facade over `learning_common.py`,
-  `learning_signals.py`, `learning_candidates.py`, `learning_digest.py`,
-  `learning_profile.py`, and `learning_review.py`.
-- `learning_events.py`, `observability_events.py`, and `metrics.py` keep source,
-  reviewed state, and compact telemetry separate.
+- `learning.py` dispatches user-profile commands to `learning_profile.py`,
+  with shared profile helpers in `learning_common.py`.
+- `observability_events.py` and `metrics.py` record and inspect compact operational telemetry.
 - `budget_audit.py` and `defensive_audit.py` are read-only advisory reports.
-- Provider, rule, module, learning, profile, identity-veil, observability,
+- `usage_report.py` reuses the history extractor for read-only skill, rule, context and token counts; it never writes history or runtime state.
+- `imo usage` includes an `IMO commands:` section; `global_config.py` doctor reuses its last-7-day main-session context reach and low-reach warnings, honoring host-root overrides without slowing status.
+- Provider, rule, module, user-profile, project-profile, observability,
   and root-surface checkers validate stable machine-readable contracts.
 - `check_skill_semantics.py` and `check_tracked_references.py` make skill
   classifications and release inputs machine-checkable. Semantic provider
@@ -47,8 +41,8 @@ recursion and keep optional provider absence non-fatal. The strict tracked
 checker is the CI/release gate; default mode reports untracked files without
 failing a local dirty worktree.
 
-Read-only commands must not create missing runtime state. Best-effort learning
-or observability event writes may be disabled with the documented environment
+Read-only commands must not create missing runtime state. Best-effort
+observability event writes may be disabled with the documented environment
 flags and must never turn a successful operation into failure.
 
 Lifecycle smoke coverage must exercise zero-install project registration,

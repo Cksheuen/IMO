@@ -6,6 +6,7 @@ description: Reads past Claude Code and Codex sessions to find user corrections,
 # Learn from history
 
 Exec runs (unless `--include-exec`) and sessions whose first human message starts with `[delegated]` are skipped.
+Coverage: Claude project history and live + archived Codex sessions, including `.jsonl` and `.jsonl.zst` Codex files.
 
 1. Ask for the time window and scope (all projects or one). Default to since
    the last run: read `~/.imo/history-last-run.json`, shaped as
@@ -21,10 +22,13 @@ Exec runs (unless `--include-exec`) and sessions whose first human message start
    default; increase it if a correction is cut short. `--out <file>` writes
    JSONL for chunked reading. Use a private temporary output, read it in
    chunks and remove it after review. The script never edits history.
+   Add `--until YYYY-MM-DD` for an inclusive end date; `--with-reply` adds
+   the preceding assistant text (`reply`), source `file` and 0-based `index`.
 3. Find explicit corrections ("no", "don't", "I said", "wrong"), stated
    preferences and frustration. Weight corrections or requests repeated in
    more than one session highest; duplicate transcript records are not
    independent evidence. Never paste secrets or tokens found in history.
+   For each correction, read the bounded slice after it to see what was finally done (later edits, commit, user acceptance).
 4. Return at most 15 candidates. Each has a one-line rule, evidence (date,
    session and short quote, translated to English if needed), scope
    (**all projects** / **project X**) and certainty. Label the evidence
@@ -32,7 +36,10 @@ Exec runs (unless `--include-exec`) and sessions whose first human message start
    checks **not checked**. A one-project observation does not establish a
    preference for all projects.
 5. Save only confirmed candidates where the user says. Suggest
-   `AGENTS.md` / `CLAUDE.md` for rules for both agents; for project decisions,
+   the IMO source for shared preferences (the user profile via
+   `imo learning profile import`, or the owning rule or skill), then
+   `imo global install --apply`; a Claude memory or `CLAUDE.md` never reaches Codex.
+   For project decisions,
    use `icarus remember add "<line>" --confirmed` if Icarus is present.
    Check for an existing entry and update it instead of duplicating it.
    Re-read edits. With user confirmation, store the run's start date as

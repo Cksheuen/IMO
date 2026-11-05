@@ -16,7 +16,6 @@ REQUIRED_PRIORITY = [
     "explicit_user_instruction",
     "repository_hard_rules_or_specs",
     "local_neighboring_patterns",
-    "active_imo_learning_digest",
     "generic_agent_training_defaults",
 ]
 REQUIRED_CHAMELEON_HABITS = {
@@ -75,14 +74,6 @@ def _validate_rule(rule: dict[str, Any]) -> list[str]:
         errors.append(f"{rule_id}: integration_modes must include context-guidance")
     elif not _non_empty_string(rule.get("context_summary")):
         errors.append(f"{rule_id}: context_summary must be set for context-guidance rules")
-
-    learning_access = rule.get("learning_access")
-    if not isinstance(learning_access, dict):
-        errors.append(f"{rule_id}: learning_access must be an object")
-    else:
-        for field in ("read_digest", "write_signals"):
-            if not isinstance(learning_access.get(field), bool):
-                errors.append(f"{rule_id}: learning_access.{field} must be boolean")
 
     owner_surface = rule.get("owner_surface")
     if _non_empty_string(owner_surface):

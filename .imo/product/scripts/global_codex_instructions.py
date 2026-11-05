@@ -33,6 +33,7 @@ This block is managed by IMO at {source_root}.
 - Follow the user's request, repository-local `AGENTS.md`, and explicit task
   instructions before this advisory baseline.
 - Preserve existing dirty worktree changes and make the smallest scoped edit.
+- If this session shows no `<imo-context>` block, tell the user once that the IMO hook is inactive (Codex `/hooks` -> trust it).
 - Keep commands, context, and generated output bounded; verify changes at the
   source and consumer surfaces before claiming completion.
 """

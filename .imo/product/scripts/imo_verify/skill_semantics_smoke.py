@@ -22,6 +22,16 @@ def _run_skill_semantics_smoke() -> bool:
     checker = root / ".imo" / "product" / "scripts" / "check_skill_semantics.py"
 
     try:
+        for helper in ("start_worker.py", "worker_report.py"):
+            worker_helper = root / "skills/delegate/scripts" / helper
+            proc = subprocess.run(
+                [sys.executable, str(worker_helper), "--self-test"],
+                capture_output=True, text=True, check=False,
+            )
+            if proc.returncode != 0:
+                print(f"[imo verify] failed: {helper} self-test: {proc.stdout}{proc.stderr}", file=sys.stderr)
+                return False
+
         if not checker.is_file():
             print(f"[imo verify] failed: skill semantic behavior: checker not found: {checker}", file=sys.stderr)
             return False

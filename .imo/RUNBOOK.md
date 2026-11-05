@@ -7,20 +7,22 @@ Run from the repository root:
 ./imo budget audit --json
 ./imo codex context --empty --stats
 ./imo profile status
-./imo learning list
+./imo learning profile status
+./imo learning profile inspect
 ./imo metrics status
+./imo usage --json
 ./imo defensive audit --json
-./imo veil selftest
-./imo veil status
 ./imo global doctor --json
 python3 .imo/product/scripts/check_tracked_references.py --require-tracked --json
 ./imo verify
 ```
 
+`imo usage` includes an `IMO commands:` section; `imo global doctor` checks main-session context reach over the last 7 days and reports low-reach warnings.
+
 Acceptance criteria:
 
 - root wrappers delegate to `.imo/product/**`;
-- context modes stay within `1200 / 2200 / 4000` characters;
+- context modes stay within `compact <= 1400`, `standard <= 5900`, and `worker <= 1400` characters;
 - status and audit commands do not create missing runtime state;
 - global install defaults to both hosts: SessionStart hooks and skill symlinks,
   plus Codex’s `imo-worker` profile; `--host claude|codex` selects one;
@@ -29,10 +31,6 @@ Acceptance criteria:
 - project init/update write zero framework files into consumer repositories;
 - legacy uninstall removes only hash-matched managed files and preserves runtime;
 - provider absence does not fail IMO-native verification;
-- the identity veil selftest passes; `gate` denies marked commands/files with
-  exit 2 and fails open on unknown payloads; `run`/`read` envelopes never
-  contain argv or opaque bytes; veil install/uninstall preserves third-party
-  hooks;
 - `verify_start`, per-check start/end, and `verify_end` events are paired;
 - write-path smokes use a temporary runtime and leave source `.imo/.runtime`
   unchanged.

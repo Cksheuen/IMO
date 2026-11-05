@@ -6,13 +6,12 @@
       "name": "Delegated Coding",
       "status": "active",
       "owner_surface": ".imo/product/rules/delegated-coding.md",
-      "trigger": "Choose direct work or bounded delegation from the user's instruction, task coupling and whether the result can be checked alone. Selected workers run through Herdr with explicit file ownership, the chosen model and a short report.",
-      "context_summary": "Keep short or tightly coupled work in main unless delegation is asked for. Delegation uses Herdr and the exact chosen model via `delegate`; review the full diff and run the check before calling it done.",
+      "trigger": "The user's standing request delegates clear code edits, code searches and scans to Herdr Codex workers via delegate on the exact model they name. Main plans, manages, designs, talks to the user, reviews the full diff, checks and stages; an explicit direct-work instruction overrides.",
+      "context_summary": "Main plans, manages and reviews; clear code edits, code searches and scans go to Herdr Codex workers via `delegate` on the exact model the user names. Design, the user conversation, full-diff review, checks and staging stay in main; a direct-work instruction overrides.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
         "local_neighboring_patterns",
-        "active_imo_learning_digest",
         "generic_agent_training_defaults"
       ],
       "overrides_generic_habits": [
@@ -46,11 +45,7 @@
       "integration_modes": [
         "context-guidance",
         "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      ]
     },
     {
       "id": "chameleon",
@@ -63,7 +58,6 @@
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
         "local_neighboring_patterns",
-        "active_imo_learning_digest",
         "generic_agent_training_defaults"
       ],
       "overrides_generic_habits": [
@@ -89,11 +83,7 @@
       "integration_modes": [
         "context-guidance",
         "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      ]
     },
     {
       "id": "structured-refactoring",
@@ -106,7 +96,6 @@
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
         "local_neighboring_patterns",
-        "active_imo_learning_digest",
         "generic_agent_training_defaults"
       ],
       "overrides_generic_habits": [
@@ -136,11 +125,7 @@
       "integration_modes": [
         "context-guidance",
         "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      ]
     },
     {
       "id": "focused-context-reading",
@@ -153,7 +138,6 @@
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
         "local_neighboring_patterns",
-        "active_imo_learning_digest",
         "generic_agent_training_defaults"
       ],
       "overrides_generic_habits": [
@@ -178,11 +162,7 @@
       "integration_modes": [
         "context-guidance",
         "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      ]
     },
     {
       "id": "evidence-first",
@@ -221,96 +201,7 @@
       "integration_modes": [
         "context-guidance",
         "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
-    },
-    {
-      "id": "identity-veil",
-      "name": "Identity Veil",
-      "status": "active",
-      "owner_surface": ".imo/product/rules/identity-veil.md",
-      "trigger": "About to run an organization-marking CLI or read an identity directory registered under a neutral veil handle, while an external provider records the session.",
-      "context_summary": "Discover handles with ./imo veil status and run marked commands/files only by --task; use the graded envelope and never state the real name or redacted content.",
-      "priority_order": [
-        "explicit_user_instruction",
-        "repository_hard_rules_or_specs",
-        "local_neighboring_patterns",
-        "active_imo_learning_digest",
-        "generic_agent_training_defaults"
-      ],
-      "overrides_generic_habits": [
-        "direct_shell_call_to_identity_cli",
-        "direct_read_of_identity_files",
-        "wrapping_marked_command_to_evade_the_gate",
-        "restating_blocked_command_or_raw_output",
-        "retrying_after_gate_denial",
-        "extracting_opaque_content_through_another_tool",
-        "pasting_internal_markers_into_external_tools"
-      ],
-      "required_sections": [
-        "Summary",
-        "Trigger",
-        "Priority",
-        "Required Local Evidence",
-        "Habits To Suppress",
-        "Implementation Behavior",
-        "Allowed Exceptions",
-        "Review Questions",
-        "Non-Goals"
-      ],
-      "default_enabled": true,
-      "integration_modes": [
-        "context-guidance",
-        "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
-    },
-    {
-      "id": "update-handoff",
-      "name": "Update Handoff",
-      "status": "active",
-      "owner_surface": ".imo/product/rules/update-handoff.md",
-      "trigger": "Changing IMO update, install, release, runtime-state, hook, or verification mechanics, or explaining how another device should update IMO.",
-      "context_summary": "When install, update, release, hook, or verification mechanics change, update .imo/UPDATE.md and report the smallest safe refresh.",
-      "priority_order": [
-        "explicit_user_instruction",
-        "repository_hard_rules_or_specs",
-        "tracked_update_handoff",
-        "current_local_source_evidence",
-        "generic_agent_training_defaults"
-      ],
-      "overrides_generic_habits": [
-        "conversation_history_as_update_source",
-        "release_summary_without_update_review",
-        "destructive_update_before_dirty_check",
-        "runtime_state_as_disposable_source"
-      ],
-      "required_sections": [
-        "Summary",
-        "Trigger",
-        "Priority",
-        "Required Local Evidence",
-        "Habits To Suppress",
-        "Implementation Behavior",
-        "Allowed Exceptions",
-        "Review Questions",
-        "Non-Goals"
-      ],
-      "default_enabled": true,
-      "integration_modes": [
-        "context-guidance",
-        "manual-review"
-      ],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      ]
     }
   ]
 }

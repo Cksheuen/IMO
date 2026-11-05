@@ -1,7 +1,15 @@
 {
   "schema_version": 1,
-  "classifications": ["native", "provider-backed", "extension-candidate"],
-  "allowed_integration_modes": ["direct", "optional-provider", "extension"],
+  "classifications": [
+    "native",
+    "provider-backed",
+    "extension-candidate"
+  ],
+  "allowed_integration_modes": [
+    "direct",
+    "optional-provider",
+    "extension"
+  ],
   "modules": [
     {
       "id": "brainstorm",
@@ -10,12 +18,10 @@
       "owner_surface": ".imo/product/skills/brainstorm",
       "lifecycle": "adopted",
       "default_enabled": true,
-      "allowed_integration_modes": ["direct"],
-      "external_dependencies": [],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     },
     {
       "id": "architecture-health",
@@ -24,12 +30,10 @@
       "owner_surface": ".imo/product/skills/architecture-health",
       "lifecycle": "adopted",
       "default_enabled": true,
-      "allowed_integration_modes": ["direct"],
-      "external_dependencies": [],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     },
     {
       "id": "eat",
@@ -38,12 +42,10 @@
       "owner_surface": ".imo/product/skills/eat",
       "lifecycle": "adopted",
       "default_enabled": true,
-      "allowed_integration_modes": ["direct"],
-      "external_dependencies": [],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     },
     {
       "id": "learn-from-history",
@@ -52,26 +54,10 @@
       "owner_surface": ".imo/product/skills/learn-from-history",
       "lifecycle": "adopted",
       "default_enabled": true,
-      "allowed_integration_modes": ["direct"],
-      "external_dependencies": [],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
-    },
-    {
-      "id": "trim",
-      "name": "trim",
-      "classification": "native",
-      "owner_surface": ".imo/product/skills/trim",
-      "lifecycle": "adopted",
-      "default_enabled": true,
-      "allowed_integration_modes": ["direct"],
-      "external_dependencies": [],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     },
     {
       "id": "delegate",
@@ -80,12 +66,14 @@
       "owner_surface": ".imo/product/skills/delegate",
       "lifecycle": "adopted-policy",
       "default_enabled": true,
-      "allowed_integration_modes": ["direct", "optional-provider"],
-      "external_dependencies": ["herdr", "codex"],
-      "learning_access": {
-        "read_digest": true,
-        "write_signals": true
-      }
+      "allowed_integration_modes": [
+        "direct",
+        "optional-provider"
+      ],
+      "external_dependencies": [
+        "herdr",
+        "codex"
+      ]
     }
   ]
 }

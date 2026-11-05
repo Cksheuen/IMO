@@ -14,48 +14,36 @@ except Exception:  # pragma: no cover - hook must degrade cleanly
     project_profile = None
 
 try:
-    import learning_events
-except Exception:  # pragma: no cover - telemetry must degrade cleanly
-    learning_events = None
-
-try:
-    import learning as learning_plane
+    import learning_profile
 except Exception:  # pragma: no cover - profile context must degrade cleanly
-    learning_plane = None
+    learning_profile = None
 
 import root_resolver
 
 SOURCE_ROOT = Path(__file__).resolve().parents[3]
 RULES_PATH = SOURCE_ROOT / ".imo/product/rules/rules.json"
 CONTEXT_MODE_BUDGETS = {
-    "compact": 1200,
-    "standard": 2200,
-    "full": 4000,
+    "compact": 1400,
+    "standard": 5900,
+    "worker": 1400,
 }
+WORKER_EXCLUDED_RULES = {"delegated-coding"}
 SECTION_BUDGETS = {
     "compact": {
         "rules": (2, 420),
         "project_profile": (3, 360),
-        "user_profile": (2, 360),
-        "digest": (1, 220, 140),
+        "user_profile": (4, 500),
     },
     "standard": {
         "rules": (5, 1000),
         "project_profile": (3, 220),
-        "user_profile": (4, 250),
-        "digest": (3, 200, 90),
-    },
-    "full": {
-        "rules": (5, 1200),
-        "project_profile": (8, 800),
-        "user_profile": (8, 750),
-        "digest": (8, 550, 180),
+        "user_profile": (40, 4000),
     },
 }
 DEFAULT_CONTEXT_MODE = "standard"
 PRIORITY_LINE = (
     "Priority: current user instruction > repo/task rules > current local evidence > "
-    "project profile > user profile > active digest."
+    "project profile > user profile."
 )
 
 
@@ -140,7 +128,9 @@ def _bounded_lines(lines: list[str], *, max_lines: int, max_chars: int) -> list[
     return bounded
 
 
-def _active_rule_context(max_lines: int, max_chars: int) -> list[str]:
+def _active_rule_context(
+    max_lines: int, max_chars: int, excluded_rules: set[str] | None = None,
+) -> list[str]:
     try:
         metadata = json.loads(RULES_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -151,6 +141,7 @@ def _active_rule_context(max_lines: int, max_chars: int) -> list[str]:
         return []
 
     lines: list[str] = []
+    excluded_positions: set[int] = set()
     for rule in rules:
         if not isinstance(rule, dict):
             continue
@@ -164,72 +155,12 @@ def _active_rule_context(max_lines: int, max_chars: int) -> list[str]:
             name = rule.get("name")
             summary = rule.get("context_summary")
             if isinstance(name, str) and isinstance(summary, str) and name.strip() and summary.strip():
+                if excluded_rules and rule.get("id") in excluded_rules:
+                    excluded_positions.add(len(lines))
                 lines.append(f"- {name.strip()}: {summary.strip()}")
-    return _bounded_lines(lines, max_lines=max_lines, max_chars=max_chars)
-
-
-def _load_digest_items(path: Path) -> list[dict]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return []
-
-    if isinstance(data, list):
-        raw_items = data
-    elif isinstance(data, dict):
-        raw_items = data.get("items", data.get("digest_items", []))
-    else:
-        return []
-
-    return [item for item in raw_items if isinstance(item, dict)]
-
-
-def _active_digest_context(
-    project_root: Path | None,
-    *,
-    max_items: int,
-    max_chars: int,
-    max_summary_length: int,
-) -> list[str]:
-    lines: list[str] = []
-    roots: list[tuple[str, Path]] = []
-    if project_root is not None:
-        roots.append(("project", root_resolver.project_runtime_root(project_root) / "learning/digest.json"))
-    roots.append(("global", root_resolver.global_runtime_root() / "learning/digest.json"))
-
-    seen: set[str] = set()
-    for source, path in roots:
-        items = sorted(
-            _load_digest_items(path),
-            key=lambda item: 0 if item.get("priority") == "high" else 1,
-        )
-        for item in items:
-            if item.get("status") != "active":
-                continue
-            expected_scope = "global" if source == "global" else "project"
-            if item.get("scope") != expected_scope:
-                continue
-            summary = item.get("summary")
-            if not isinstance(summary, str) or not summary.strip():
-                continue
-            digest_id = item.get("id")
-            if isinstance(digest_id, str) and digest_id in seen:
-                continue
-            if isinstance(digest_id, str):
-                seen.add(digest_id)
-            compact_summary = " ".join(summary.strip().split())
-            if len(compact_summary) > max_summary_length:
-                compact_summary = compact_summary[: max_summary_length - 3].rstrip() + "..."
-            priority = item.get("priority")
-            scope = item.get("scope")
-            prefix = f"[{source}:{scope}"
-            if priority == "high":
-                prefix += ", high"
-            prefix += "]"
-            lines.append(f"- {prefix} {compact_summary}")
-            if len(lines) >= max_items:
-                return _bounded_lines(lines, max_lines=max_items, max_chars=max_chars)
-    return _bounded_lines(lines, max_lines=max_items, max_chars=max_chars)
+    # Apply exclusions after budgeting so workers cannot pull in later rules.
+    bounded = _bounded_lines(lines, max_lines=max_lines, max_chars=max_chars)
+    return [line for index, line in enumerate(bounded) if index not in excluded_positions]
 
 
 def _project_profile_context(
@@ -249,10 +180,10 @@ def _project_profile_context(
 
 
 def _user_profile_context(max_lines: int, max_chars: int) -> list[str]:
-    if learning_plane is None:
+    if learning_profile is None:
         return []
     try:
-        return learning_plane.user_profile_context_lines(max_lines=max_lines, max_chars=max_chars)
+        return learning_profile.user_profile_context_lines(max_lines=max_lines, max_chars=max_chars)
     except Exception:
         return []
 
@@ -260,24 +191,30 @@ def _user_profile_context(max_lines: int, max_chars: int) -> list[str]:
 def _build_sections(data: dict, mode: str) -> list[tuple[str, list[str]]]:
     cwd = data.get("cwd")
     project_root = root_resolver.resolve_project_root(cwd) if isinstance(cwd, str) and cwd else root_resolver.resolve_project_root()
-    cwd_line = f"Cwd: {cwd}" if isinstance(cwd, str) and cwd else f"Cwd: {SOURCE_ROOT}"
-    project_line = f"Project root: {project_root}" if project_root is not None else "Project root: not detected"
-    budgets = SECTION_BUDGETS[mode]
+    budgets = SECTION_BUDGETS["standard" if mode == "worker" else mode]
     base_lines = [
         "<imo-context>",
         f"Mode: IMO context ({mode})",
-        "Entrypoint: global `imo` (source checkout: `./imo`)",
-        cwd_line,
-        project_line,
         "Boundary: IMO context is advisory; repository and platform-native workflows remain authoritative.",
         PRIORITY_LINE,
     ]
+    if mode == "worker":
+        base_lines.insert(2,
+            "Delegated worker: follow the spec you were given; do not start workers "
+            "or ask the user; end with the report."
+        )
     sections: list[tuple[str, list[str]]] = [("base", base_lines)]
 
     rule_lines, rule_chars = budgets["rules"]
-    rule_context = _active_rule_context(rule_lines, rule_chars)
+    rule_context = _active_rule_context(
+        rule_lines, rule_chars, WORKER_EXCLUDED_RULES if mode == "worker" else None,
+    )
     if rule_context:
         sections.append(("rules", ["Active IMO rules:"] + rule_context))
+
+    if mode == "worker":
+        sections.append(("note", ["</imo-context>"]))
+        return sections
 
     profile_lines, profile_chars = budgets["project_profile"]
     profile_context = _project_profile_context(
@@ -293,22 +230,6 @@ def _build_sections(data: dict, mode: str) -> list[tuple[str, list[str]]]:
     if user_profile_context:
         sections.append(("user_profile", ["User profile:"] + user_profile_context))
 
-    digest_items, digest_chars, digest_summary = budgets["digest"]
-    digest_context = _active_digest_context(
-        project_root,
-        max_items=digest_items,
-        max_chars=digest_chars,
-        max_summary_length=digest_summary,
-    )
-    if digest_context:
-        sections.append(
-            (
-                "digest",
-                ["Active IMO learning digest:", "- project items precede global items; candidates/raw signals are not injected."]
-                + digest_context,
-            )
-        )
-
     sections.append(("note", ["</imo-context>"]))
     return sections
 
@@ -321,7 +242,6 @@ def _render_sections(sections: list[tuple[str, list[str]]], mode: str) -> tuple[
         "rules": 2,
         "project_profile": 2,
         "user_profile": 2,
-        "digest": 3,
     }
 
     kept_by_section: dict[str, list[str]] = {}
@@ -344,7 +264,8 @@ def _render_sections(sections: list[tuple[str, list[str]]], mode: str) -> tuple[
             if reserved:
                 kept_by_section[label] = reserved
             continue
-        minimum = minimum_counts.get(label, 0)
+        # Profile rendering already admits whole items and reserves its omission notice.
+        minimum = len(content) if label == "user_profile" else minimum_counts.get(label, 0)
         if not minimum or len(content) < minimum:
             continue
         reserved_cost = sum(len(line) + 1 for line in content[:minimum])
@@ -407,21 +328,6 @@ def _build_context(data: dict, mode: str = DEFAULT_CONTEXT_MODE) -> str:
     return context
 
 
-def _digest_injected_count(data: dict, mode: str) -> int:
-    budgets = SECTION_BUDGETS[mode]
-    digest_items, digest_chars, digest_summary = budgets["digest"]
-    cwd = data.get("cwd")
-    project_root = root_resolver.resolve_project_root(cwd) if isinstance(cwd, str) and cwd else root_resolver.resolve_project_root()
-    return len(
-        _active_digest_context(
-            project_root,
-            max_items=digest_items,
-            max_chars=digest_chars,
-            max_summary_length=digest_summary,
-        )
-    )
-
-
 def main() -> int:
     if os.environ.get("IMO_HOOKS") == "0" or os.environ.get("IMO_DISABLE_HOOKS") == "1":
         return 0
@@ -439,17 +345,6 @@ def main() -> int:
         print(json.dumps(stats, sort_keys=True))
         return 0
 
-    if learning_events is not None:
-        try:
-            injected_count = _digest_injected_count(data, mode)
-            if injected_count:
-                learning_events.write_event(
-                    "context_digest_injected",
-                    "codex-context",
-                    injected_count=injected_count,
-                )
-        except Exception:
-            pass
     output = {
         "hookSpecificOutput": {
             "hookEventName": _arg_value(args, "--event") or "UserPromptSubmit",

@@ -9,7 +9,7 @@ The machine-readable source is `modules.json`; `./imo verify` validates it.
 | `extension-candidate` | Useful optional capability that should not gain core dependencies without explicit adoption. |
 
 Every module declares an id, owner surface, lifecycle, enabled state,
-integration modes, external dependencies, and learning access. Provider-backed
+integration modes, and external dependencies. Provider-backed
 modules must keep dependencies explicit and degrade cleanly when unavailable.
 
 Do not duplicate the module list here. Read `modules.json` only when changing

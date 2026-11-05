@@ -1,0 +1,1 @@
+../../../.imo/product/skills/delegate/scripts/start_worker.py

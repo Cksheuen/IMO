@@ -8,7 +8,6 @@ import subprocess
 import sys
 from typing import Any
 
-import learning_events
 import observability_events
 import project_profile
 
@@ -51,11 +50,6 @@ def _load_summary(since_value: str | None) -> tuple[list[dict[str, Any]], dict[s
     return events, observability_events.summarize_events(events), empty_reason
 
 
-def _learning_summary() -> dict[str, Any]:
-    events, _ = learning_events.load_events()
-    return learning_events.summarize_events(events)
-
-
 def _git_dirty() -> bool:
     result = subprocess.run(
         ["git", "status", "--porcelain"],
@@ -70,7 +64,6 @@ def _git_dirty() -> bool:
 
 def _status(as_json: bool) -> int:
     events, summary, empty_reason = _load_summary(None)
-    learning = _learning_summary()
     profile = project_profile.status_info()
     status = {
         "schema_version": 1,
@@ -80,12 +73,6 @@ def _status(as_json: bool) -> int:
             "total_events": summary["total_events"],
             "latest_event_at": summary["latest_event_at"],
             "failure_count": summary["failure_count"],
-        },
-        "learning": {
-            "total_events": learning["total_events"],
-            "context_digest_injected_count": learning["context_digest_injected_count"],
-            "auto_promotion_count": learning["safety"]["auto_promotion_count"],
-            "active_task_interruption_count": learning["safety"]["active_task_interruption_count"],
         },
         "profile": profile,
         "git": {
@@ -100,7 +87,6 @@ def _status(as_json: bool) -> int:
     print(f"total_events\t{summary['total_events']}")
     print(f"failure_count\t{summary['failure_count']}")
     print(f"latest_event_at\t{summary['latest_event_at'] or '-'}")
-    print(f"learning_total_events\t{learning['total_events']}")
     print(f"profile_status\t{profile['status']}")
     print(f"git_dirty\t{str(status['git']['dirty']).lower()}")
     return 0
@@ -111,19 +97,7 @@ def _summary(args: list[str]) -> int:
     if rest:
         print("[imo metrics] unsupported summary option: " + " ".join(rest), file=sys.stderr)
         return 64
-    events, summary, empty_reason = _load_summary(since_value)
-    learning = _learning_summary()
-    payload = {
-        **summary,
-        "learning_bridge": {
-            "total_events": learning["total_events"],
-            "candidate_counts": learning["candidate_counts"],
-            "review_decisions": learning["review_decisions"],
-            "digest_controls": learning["digest_controls"],
-            "context_digest_injected_count": learning["context_digest_injected_count"],
-            "safety": learning["safety"],
-        },
-    }
+    events, payload, empty_reason = _load_summary(since_value)
     if as_json:
         print(json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True))
         return 0
@@ -134,7 +108,6 @@ def _summary(args: list[str]) -> int:
     print(f"failure_count\t{payload['failure_count']}")
     print(f"duration_avg_ms\t{payload['duration']['avg_ms']}")
     print(f"duration_max_ms\t{payload['duration']['max_ms']}")
-    print(f"learning_total_events\t{learning['total_events']}")
     if payload["plane_counts"]:
         print("plane_counts")
         for plane, count in sorted(payload["plane_counts"].items()):

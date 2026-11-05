@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date, timedelta
 import hashlib
 import json
 import os
@@ -429,6 +430,13 @@ def _print_diagnostic(title: str, payload: dict[str, Any], as_json: bool) -> Non
         if key in payload:
             print(f"{key}: {payload[key]}")
 
+    if "context_reach" in payload:
+        for host, counts in payload["context_reach"].items():
+            print(f"Context reach (last 7 days): {host}/main "
+                  f"{counts['sessions_with_context']}/{counts['sessions']}")
+        for warning in payload["context_warnings"]:
+            print(warning)
+
     issues = payload.get("issues", [])
     print(f"issues: {', '.join(issues) if issues else 'none'}")
 
@@ -506,7 +514,20 @@ def _status(args):
 
 
 def _doctor(args):
+    import usage_report
+
     payload = _diagnose_args(args)
+    today = date.today()
+    roots = {host: Path(payload['codex_root' if host == 'codex' else 'claude_home'])
+             for host in payload['hosts']}
+    report = usage_report.build_report(argparse.Namespace(
+        home=Path.home(), host_roots=roots,
+        host='both' if len(roots) == 2 else next(iter(roots)), project=None,
+        since=today - timedelta(days=7), until=today))
+    payload['context_window'] = report['window']
+    payload['context_reach'] = {host: report['context']['by_host_role'][host]['main'] for host in roots}
+    payload['context_warnings'] = [usage_report.context_warning(warning, suggest_doctor=False)
+                                   for warning in report['context']['warnings']]
     _print_diagnostic("IMO global doctor", payload, bool(args.json))
     return 0 if payload["healthy"] else 1
 
