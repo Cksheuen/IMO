@@ -6,7 +6,9 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import sys
+import tempfile
 
 try:
     import project_profile
@@ -22,6 +24,9 @@ import root_resolver
 
 SOURCE_ROOT = Path(__file__).resolve().parents[3]
 RULES_PATH = SOURCE_ROOT / ".imo/product/rules/rules.json"
+STANDARD_LINES_REL = Path("runtime/context/standard.lines")
+_CATEGORY_HEADING_RE = re.compile(r"^-\s+[a-z0-9_]+:$", re.IGNORECASE)
+_OMISSION_LINE_RE = re.compile(r"^-\s*\(\d+\s+profile items omitted\b")
 CONTEXT_MODE_BUDGETS = {
     "compact": 1400,
     "standard": 5900,
@@ -179,13 +184,83 @@ def _project_profile_context(
         return ["- status: invalid (project profile context could not be read)."]
 
 
-def _user_profile_context(max_lines: int, max_chars: int) -> list[str]:
+def _user_profile_context(
+    max_lines: int,
+    max_chars: int,
+    *,
+    global_root: Path | None = None,
+) -> list[str]:
     if learning_profile is None:
         return []
     try:
+        if global_root is not None:
+            profile_path = root_resolver.global_runtime_root(global_root) / "learning/user-profile.json"
+            return learning_profile.user_profile_context_lines(
+                max_lines=max_lines,
+                max_chars=max_chars,
+                profile_path=profile_path,
+            )
         return learning_profile.user_profile_context_lines(max_lines=max_lines, max_chars=max_chars)
     except Exception:
         return []
+
+
+def standard_lines_path(global_root: Path | None = None) -> Path:
+    root = global_root or root_resolver.resolve_global_root()
+    return root / STANDARD_LINES_REL
+
+
+def _normalize_standard_line(raw: str) -> str | None:
+    stripped = raw.strip()
+    if not stripped:
+        return None
+    if stripped in {"<imo-context>", "</imo-context>", "Active IMO rules:", "Project profile:", "User profile:"}:
+        return None
+    if stripped.startswith(("Mode:", "Boundary:", "Priority:", "#")):
+        return None
+    if _CATEGORY_HEADING_RE.match(stripped) or _OMISSION_LINE_RE.match(stripped):
+        return None
+    if stripped.startswith("- summary:"):
+        stripped = stripped[len("- summary:"):].strip()
+    elif stripped.startswith("- "):
+        stripped = stripped[2:].strip()
+    compact = " ".join(stripped.split())
+    return compact or None
+
+
+def standard_context_lines(global_root: Path | None = None) -> list[str]:
+    budgets = SECTION_BUDGETS["standard"]
+    rule_lines, rule_chars = budgets["rules"]
+    user_lines, user_chars = budgets["user_profile"]
+    raw_lines = (
+        _active_rule_context(rule_lines, rule_chars)
+        + _user_profile_context(user_lines, user_chars, global_root=global_root)
+    )
+    seen: set[str] = set()
+    result: list[str] = []
+    for raw in raw_lines:
+        cleaned = _normalize_standard_line(raw)
+        if not cleaned or cleaned in seen:
+            continue
+        seen.add(cleaned)
+        result.append(cleaned)
+    return result
+
+
+def write_standard_lines(global_root: Path | None = None) -> tuple[Path, list[str]]:
+    path = standard_lines_path(global_root)
+    lines = standard_context_lines(global_root=global_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = ("\n".join(lines) + "\n") if lines else ""
+    fd, temporary = tempfile.mkstemp(prefix=".standard-lines-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(content)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    return path, lines
 
 
 def _build_sections(data: dict, mode: str) -> list[tuple[str, list[str]]]:

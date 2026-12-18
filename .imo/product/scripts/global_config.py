@@ -13,6 +13,7 @@ import sys
 import tempfile
 from typing import Any
 
+import codex_context
 import global_claude
 import global_codex_instructions
 import root_resolver
@@ -426,9 +427,11 @@ def _print_diagnostic(title: str, payload: dict[str, Any], as_json: bool) -> Non
 
     for host in payload.get("hosts", []):
         print(f"{host}_skill_projections: {payload[host + '_skill_projections']}/{payload[host + '_skill_expected']}")
-    for key in ("global_root", "codex_root", "claude_home", "source_root", "source_mode", "project_root"):
+    for key in ("global_root", "codex_root", "claude_home", "source_root", "source_mode", "project_root",
+                "mounted_by", "standard_lines_path", "standard_lines_count"):
         if key in payload:
-            print(f"{key}: {payload[key]}")
+            value = payload[key]
+            print(f"{key}: {'none' if value is None else value}")
 
     if "context_reach" in payload:
         for host, counts in payload["context_reach"].items():
@@ -468,6 +471,15 @@ def _managed_surfaces(global_root, targets):
     return result
 
 
+def _standard_lines_count(path: Path) -> int:
+    if not path.is_file():
+        return 0
+    try:
+        return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+    except OSError:
+        return 0
+
+
 def _diagnose_args(args):
     root = _global_root(args)
     manifest = _load_manifest(root)
@@ -477,9 +489,15 @@ def _diagnose_args(args):
                      or manifest.get("global_root") != str(root)
                      or manifest.get("source_mode") != _source_mode()):
         states["manifest"] = "stale"
+    raw_mounted_by = manifest.get("mounted_by")
+    mounted_by = raw_mounted_by.strip() if isinstance(raw_mounted_by, str) and raw_mounted_by.strip() else None
+    std_lines_path = codex_context.standard_lines_path(root)
     payload = {"global_root": str(root), "source_root": str(SOURCE_ROOT),
                "source_mode": _source_mode(), "hosts": list(targets),
-               "project_root": str(root_resolver.resolve_project_root() or "not detected")}
+               "project_root": str(root_resolver.resolve_project_root() or "not detected"),
+               "mounted_by": mounted_by,
+               "standard_lines_path": str(std_lines_path),
+               "standard_lines_count": _standard_lines_count(std_lines_path)}
     extra_issues = []
     for host, surface in targets.items():
         host_root = surface["root"]
@@ -544,8 +562,17 @@ def _install(args):
     old = _load_manifest(root)
     targets = _targets(args, old)
     managed = _managed_surfaces(root, targets)
+    raw_mounted_by = getattr(args, "mounted_by", None)
+    mounted_by: str | None = None
+    if raw_mounted_by is not None:
+        mounted_by = raw_mounted_by.strip()
+        if not mounted_by:
+            print("[imo global] --mounted-by must be a non-empty string", file=sys.stderr)
+            return 1
     print(f"[imo global] install {'apply' if args.apply else 'dry-run'}: {root}")
     print(f"[imo global] source: {SOURCE_ROOT} ({_source_mode()})")
+    if mounted_by:
+        print(f"[imo global] mounted_by: {mounted_by}")
     for host, surface in targets.items():
         extra = ", AGENTS.md, imo-worker profile" if host == "codex" else ""
         print(f"[imo global] {host}: {surface['root']} -> {len(_load_modules())} skill links, "
@@ -604,7 +631,12 @@ def _install(args):
         payload.update(schema_version=5, install_mode="global-first", global_root=str(root),
                        source_root=str(SOURCE_ROOT), source_mode=_source_mode(), files=files,
                        managed_files=list(files), hosts=sorted(set(old.get("hosts", ["codex"] if old else [])) | set(targets)))
+        if mounted_by:
+            payload["mounted_by"] = mounted_by
+        else:
+            payload.pop("mounted_by", None)
         _write_manifest(root, payload)
+        codex_context.write_standard_lines(global_root=root)
     except (OSError, ValueError) as exc:
         print(f"[imo global] {exc}", file=sys.stderr)
         return 1
@@ -692,6 +724,8 @@ def build_parser() -> argparse.ArgumentParser:
         else:
             sub.add_argument("--apply", action="store_true", help="Write changes. Omit for dry-run.")
             sub.add_argument("--force", action="store_true", help="Replace unmanaged conflicting paths.")
+            if command in {"install", "migrate"}:
+                sub.add_argument("--mounted-by", help="Record external owner mounting IMO (omit for standalone mode).")
         sub.set_defaults(func=handler)
     return parser
 

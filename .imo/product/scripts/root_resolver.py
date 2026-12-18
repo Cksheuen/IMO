@@ -22,7 +22,7 @@ def _as_root(path: str | os.PathLike[str]) -> Path:
 
 
 def resolve_global_root() -> Path:
-    override = os.environ.get("IMO_GLOBAL_ROOT")
+    override = os.environ.get("IMO_GLOBAL_ROOT") or os.environ.get("IMO_HOME")
     return _as_root(override) if override else _as_root("~/.imo")
 
 

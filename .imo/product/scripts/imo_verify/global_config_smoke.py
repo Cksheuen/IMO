@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+import codex_context
+
 from .runner import ROOT
 
 
@@ -289,6 +291,75 @@ def _assert_host_boundaries(base: Path) -> None:
     assert os.readlink(link) == "../original"
 
 
+def _assert_mounted_and_standard_lines(base: Path) -> None:
+    base = base.resolve()
+    global_root, codex_root = base / "global", base / "codex"
+    std_path = global_root / "runtime/context/standard.lines"
+
+    # Dry-run must not write manifest or standard.lines.
+    dry = _run(global_root, codex_root, "install", "--mounted-by", "eva")
+    assert dry.returncode == 0, dry.stderr
+    assert "mounted_by: eva" in dry.stdout
+    assert not std_path.exists(), "dry-run wrote standard.lines"
+
+    # Mounted install records mounted_by and writes standard.lines.
+    mounted = _run(global_root, codex_root, "install", "--host", "both", "--mounted-by", "eva", "--apply")
+    assert mounted.returncode == 0, mounted.stderr
+    manifest = json.loads((global_root / "install/managed-hashes.json").read_text(encoding="utf-8"))
+    assert manifest.get("mounted_by") == "eva", "manifest missing mounted_by"
+    assert std_path.is_file(), "install --apply did not write standard.lines"
+    lines = [line for line in std_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) >= 5, f"expected >=5 standard lines from rules.json, got {len(lines)}"
+    assert all(not line.startswith(("- ", "<imo-context>", "Active IMO rules:", "User profile:")) for line in lines)
+
+    status = json.loads(_run(global_root, codex_root, "status", "--json").stdout)
+    assert status["healthy"] is True
+    assert status["mounted_by"] == "eva"
+    assert status["standard_lines_path"] == str(std_path)
+    assert status["standard_lines_count"] == len(lines)
+
+    # Profile update via IMO_HOME regenerates standard.lines with stripped preference lines.
+    env = {k: v for k, v in os.environ.items() if k != "IMO_GLOBAL_ROOT"}
+    env["IMO_HOME"] = str(global_root)
+    update = subprocess.run(
+        [
+            "./imo", "learning", "profile", "update",
+            "--summary", "Prefer direct verifiable answers.",
+            "--communication", "Keep replies concise and evidence-backed.",
+            "--workflow", "Confirm before outward publish.",
+        ],
+        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
+    )
+    assert update.returncode == 0, update.stderr
+    updated_lines = [line for line in std_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert "Prefer direct verifiable answers." in updated_lines
+    assert "Keep replies concise and evidence-backed." in updated_lines
+    assert "Confirm before outward publish." in updated_lines
+    assert all(not line.endswith(":") and not line.startswith("- ") for line in updated_lines)
+    status_after_profile = json.loads(_run(global_root, codex_root, "status", "--json").stdout)
+    assert status_after_profile["standard_lines_count"] == len(updated_lines)
+
+    # Re-installing without --mounted-by clears mounted_by back to standalone mode.
+    standalone = _run(global_root, codex_root, "install", "--host", "both", "--apply")
+    assert standalone.returncode == 0, standalone.stderr
+    manifest_after = json.loads((global_root / "install/managed-hashes.json").read_text(encoding="utf-8"))
+    assert "mounted_by" not in manifest_after, "standalone reinstall kept mounted_by"
+    status_standalone = json.loads(_run(global_root, codex_root, "status", "--json").stdout)
+    assert status_standalone["healthy"] is True
+    assert status_standalone["mounted_by"] is None
+    assert status_standalone["standard_lines_count"] == len(updated_lines)
+
+    # Empty --mounted-by is rejected.
+    bad = _run(global_root, codex_root, "install", "--mounted-by", "   ", "--apply")
+    assert bad.returncode == 1
+
+    # Reusable helper works directly on an isolated root.
+    helper_root = base / "helper-root"
+    written_path, written_lines = codex_context.write_standard_lines(global_root=helper_root)
+    assert written_path == helper_root / "runtime/context/standard.lines"
+    assert written_path.is_file() and len(written_lines) >= 5
+
+
 def _run_global_config_smoke() -> bool:
     print("[imo verify] global config diagnostics")
     try:
@@ -299,6 +370,7 @@ def _run_global_config_smoke() -> bool:
             _assert_both_hosts(base / "both")
             _assert_host_boundaries(base / "boundaries")
             _assert_context_reach(base / "reach")
+            _assert_mounted_and_standard_lines(base / "mounted")
             _assert_installed(global_root, codex_root)
             _assert_managed_block_boundary(global_root, codex_root)
             _assert_uninstall_preserves_user_content(

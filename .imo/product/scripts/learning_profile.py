@@ -7,6 +7,7 @@ from typing import Any
 from uuid import uuid4
 
 from learning_common import (
+    GLOBAL_ROOT,
     MAX_PROFILE_CONTEXT_CHARS,
     MAX_PROFILE_CONTEXT_LINES,
     USER_PROFILE_DISPLAY_PATH,
@@ -22,11 +23,12 @@ from learning_common import (
 )
 
 
-def _load_user_profile() -> tuple[dict[str, Any] | None, str | None]:
-    if not USER_PROFILE_PATH.exists():
+def _load_user_profile(profile_path: Path | None = None) -> tuple[dict[str, Any] | None, str | None]:
+    target = profile_path or USER_PROFILE_PATH
+    if not target.exists():
         return None, f"no user profile found at {USER_PROFILE_DISPLAY_PATH}"
     try:
-        with USER_PROFILE_PATH.open(encoding="utf-8") as handle:
+        with target.open(encoding="utf-8") as handle:
             data = json.load(handle)
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid json in {USER_PROFILE_DISPLAY_PATH}: {exc}") from exc
@@ -35,6 +37,12 @@ def _load_user_profile() -> tuple[dict[str, Any] | None, str | None]:
     if not isinstance(data, dict):
         raise ValueError(f"{USER_PROFILE_DISPLAY_PATH} must be a JSON object")
     return data, None
+
+
+def _sync_standard_lines() -> None:
+    import codex_context
+
+    codex_context.write_standard_lines(global_root=GLOBAL_ROOT)
 
 
 def _write_user_profile(profile: dict[str, Any]) -> None:
@@ -305,6 +313,7 @@ def _profile_update(args: list[str]) -> int:
         return 1
     try:
         _write_user_profile(profile)
+        _sync_standard_lines()
     except OSError as exc:
         print(f"[imo learning] failed to write {USER_PROFILE_DISPLAY_PATH}: {exc}", file=sys.stderr)
         return 1
@@ -331,6 +340,7 @@ def _profile_toggle(status: str) -> int:
     profile["updated_at"] = _now()
     try:
         _write_user_profile(profile)
+        _sync_standard_lines()
     except OSError as exc:
         print(f"[imo learning] failed to write {USER_PROFILE_DISPLAY_PATH}: {exc}", file=sys.stderr)
         return 1
@@ -397,6 +407,7 @@ def _profile_import(args: list[str]) -> int:
         return 1
     try:
         _write_user_profile(profile)
+        _sync_standard_lines()
     except OSError as exc:
         print(f"[imo learning] failed to write {USER_PROFILE_DISPLAY_PATH}: {exc}", file=sys.stderr)
         return 1
@@ -407,9 +418,11 @@ def _profile_import(args: list[str]) -> int:
 def user_profile_context_lines(
     max_lines: int = MAX_PROFILE_CONTEXT_LINES,
     max_chars: int = MAX_PROFILE_CONTEXT_CHARS,
+    *,
+    profile_path: Path | None = None,
 ) -> list[str]:
     try:
-        profile, _ = _load_user_profile()
+        profile, _ = _load_user_profile(profile_path)
     except ValueError:
         return []
     if profile is None or profile.get("status") != "enabled" or _validate_user_profile(profile):
