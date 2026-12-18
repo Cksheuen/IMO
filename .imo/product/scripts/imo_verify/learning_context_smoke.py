@@ -101,7 +101,7 @@ def _run_learning_context_smoke() -> bool:
                 return False
             for marker in (
                 "Main plans, manages and reviews",
-                "Herdr Codex workers via `delegate`",
+                "owner-specified executor",
                 "exact model the user names",
             ):
                 if marker not in mode_context:

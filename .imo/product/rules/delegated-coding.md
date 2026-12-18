@@ -2,12 +2,14 @@
 
 ## Summary
 
-The user has a standing request: main plans, manages, designs, talks to the
-user, reviews the full diff, runs checks and stages; clear code edits, code
-searches and scans go to Herdr Codex workers via `delegate` on the exact model
-the user names. A direct-work instruction overrides this split. The standing
-request authorizes that route, but not new scope, publishing, destructive
-work, or a different model or provider.
+The user has a standing request: keep the main session clean as orchestrator
+(plan, manage, design, talk to the user, review the full diff, run checks and
+stage); delegate substantive coding (clear code edits, code searches and scans)
+to the owner-specified executor — e.g. designated coding worker, subagent, or
+Codex (via `delegate` when applicable) — on the exact model the user names. A
+direct-work instruction overrides this split. The standing request authorizes
+that route, but not new scope, publishing, destructive work, or silently
+switching the executor, model or provider.
 
 ## Trigger
 
@@ -40,8 +42,8 @@ Never pass full conversation history or credentials to a worker.
 - Asking again for delegation permission already given for this scope.
 - Treating a started, idle or exited worker as finished work.
 - Duplicate workers, overlapping write ownership, or workers starting workers.
-- Silently changing the model, provider or runner.
-- Using native subagent tools as the default or fallback for Herdr work.
+- Silently changing the executor, model, provider or runner.
+- Silently falling back to an unspecified executor when the owner named one.
 - Unbounded retries, full-history prompts, or raw logs in context.
 
 ## Implementation Behavior
@@ -64,13 +66,14 @@ Never pass full conversation history or credentials to a worker.
   edits (memory or docs the user asked main to write), and orchestration reads
   (status, diffs, checks) stay in main. Stop any worker owning the files first.
 
-If Herdr is unavailable, report `herdr_unavailable` and continue directly only
-where allowed. Never claim background work that is not running.
+If the requested executor or runner is unavailable, report the unavailability
+clearly and continue directly only where allowed. Never claim background work
+that is not running.
 
 ## Review Questions
 
 - Was the route chosen from the task shape and the user's instruction?
-- Did the worker run through Herdr with the model the user chose?
+- Did the worker run on the executor and model the user chose?
 - Did delegation save real work rather than add roles?
 - Were file ownership, uncommitted work and retry limits respected?
 - Was completion shown by a reviewed diff and a passing check?
