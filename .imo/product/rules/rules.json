@@ -202,6 +202,42 @@
         "context-guidance",
         "manual-review"
       ]
+    },
+    {
+      "id": "invariant-testing",
+      "name": "Invariant-First Testing",
+      "status": "active",
+      "owner_surface": ".imo/product/rules/invariant-testing.md",
+      "trigger": "Testing or guarding stateful workflows, classifiers, approval gates, parsers/transforms, or public repository boundaries.",
+      "context_summary": "Prove stateful flows with bounded BFS reachability/safety fences, exhaustive safety matrices, deterministic property corpora, count ratchets, and executable privacy/boundary guards.",
+      "priority_order": [
+        "explicit_user_instruction",
+        "repository_hard_rules_or_specs",
+        "local_neighboring_patterns",
+        "generic_agent_training_defaults"
+      ],
+      "overrides_generic_habits": [
+        "happy_path_only_tests_for_state_machines",
+        "vacuous_safety_assertions_without_reachability_probe",
+        "unbounded_flaky_fuzzing_or_fixed_sleeps",
+        "prose_only_privacy_and_architecture_rules"
+      ],
+      "required_sections": [
+        "Summary",
+        "Trigger",
+        "Priority",
+        "Required Local Evidence",
+        "Habits To Suppress",
+        "Implementation Behavior",
+        "Allowed Exceptions",
+        "Review Questions",
+        "Non-Goals"
+      ],
+      "default_enabled": true,
+      "integration_modes": [
+        "context-guidance",
+        "manual-review"
+      ]
     }
   ]
 }

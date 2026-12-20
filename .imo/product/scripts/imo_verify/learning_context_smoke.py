@@ -42,6 +42,7 @@ def _run_learning_context_smoke() -> bool:
             "Structured Development",
             "Focused Context Reading",
             "Evidence First",
+            "Invariant-First Testing",
         ]
         if rule_names != expected_rule_names:
             print("[imo verify] failed: active rule order/count mismatch", file=sys.stderr)

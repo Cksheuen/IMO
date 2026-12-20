@@ -43,3 +43,8 @@ and skills without taking over repository or platform task workflows.
   never treat an unverified guess as a conclusion or edit code on top of it.
   Completion requires evidence from the actual consumer, with configuration,
   startup, tests, live behavior, and human acceptance reported separately.
+- `invariant-testing`: test stateful workflows with bounded BFS reachability
+  and safety fences, cover gates/classifiers with exhaustive combinatorial
+  matrices, assert algebraic invariants with bounded deterministic property
+  corpora, lock legacy debt with single-direction count ratchets, and enforce
+  privacy and architectural boundaries as runnable checks.

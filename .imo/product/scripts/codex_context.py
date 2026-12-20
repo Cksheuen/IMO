@@ -42,7 +42,7 @@ SECTION_BUDGETS = {
         "user_profile": (4, 500),
     },
     "standard": {
-        "rules": (5, 1000),
+        "rules": (6, 1200),
         "project_profile": (3, 220),
         "user_profile": (40, 4000),
     },
