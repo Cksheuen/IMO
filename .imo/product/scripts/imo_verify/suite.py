@@ -6,6 +6,7 @@ import sys
 from observability_events import new_span_id, new_trace_id, now_ms, write_event
 
 from .architecture_health_smoke import _run_architecture_health_smoke
+from .bfs_and_privacy_smoke import _run_bfs_and_privacy_smoke
 from .global_config_smoke import _run_global_config_smoke
 from .global_project_smokes import _run_global_project_scope_smoke
 from .install_smokes import _run_install_smoke, _run_root_resolver_smoke
@@ -102,6 +103,7 @@ def _execute_suite(trace_id: str, parent_span_id: str) -> int:
 
     smoke_checks = [
         _run_architecture_health_smoke,
+        _run_bfs_and_privacy_smoke,
         _run_global_config_smoke,
         _run_skill_semantics_smoke,
         _run_tracked_references_smoke,

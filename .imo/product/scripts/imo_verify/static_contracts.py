@@ -123,6 +123,7 @@ def build_static_checks() -> list[tuple[str, list[str], dict[str, str] | None]]:
                 ".imo/product/scripts/root_resolver.py",
                 ".imo/product/scripts/verify.py",
                 ".imo/product/scripts/imo_verify/__init__.py",
+                ".imo/product/scripts/imo_verify/bfs_and_privacy_smoke.py",
                 ".imo/product/scripts/imo_verify/global_project_smokes.py",
                 ".imo/product/scripts/imo_verify/global_config_smoke.py",
                 ".imo/product/scripts/imo_verify/install_smokes.py",

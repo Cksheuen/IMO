@@ -29,8 +29,8 @@ def _run_root_resolver_smoke() -> bool:
         global_root = home / ".imo"
         global_root.mkdir(parents=True)
         workspace = home / "workspace"
-        latam = workspace / "latam-c"
-        nested = latam / "nested"
+        sub_workspace = workspace / "sub-workspace"
+        nested = sub_workspace / "nested"
         nested.mkdir(parents=True)
         os.environ["IMO_GLOBAL_ROOT"] = str(global_root)
 
@@ -51,7 +51,7 @@ def _run_root_resolver_smoke() -> bool:
         )
         write_registration(
             "deep",
-            {"install_mode": "global-zero-install", "project_root": str(latam)},
+            {"install_mode": "global-zero-install", "project_root": str(sub_workspace)},
         )
         bad_json = projects_dir / "bad-json" / "project.json"
         bad_json.parent.mkdir(parents=True, exist_ok=True)
@@ -65,11 +65,11 @@ def _run_root_resolver_smoke() -> bool:
             },
         )
 
-        if root_resolver.resolve_project_root(nested) != latam.resolve():
+        if root_resolver.resolve_project_root(nested) != sub_workspace.resolve():
             print("[imo verify] failed: nested start did not resolve to deepest registration", file=sys.stderr)
             return False
 
-        local_root = latam / "local"
+        local_root = sub_workspace / "local"
         (local_root / ".imo").mkdir(parents=True)
         local_child = local_root / "child"
         local_child.mkdir()
@@ -77,7 +77,7 @@ def _run_root_resolver_smoke() -> bool:
             print("[imo verify] failed: deeper local .imo root lost to shallower registration", file=sys.stderr)
             return False
 
-        git_root = latam / "git"
+        git_root = sub_workspace / "git"
         (git_root / ".git").mkdir(parents=True)
         git_child = git_root / "child"
         git_child.mkdir()
