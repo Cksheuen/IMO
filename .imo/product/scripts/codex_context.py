@@ -33,6 +33,8 @@ CONTEXT_MODE_BUDGETS = {
     "worker": 1400,
 }
 WORKER_EXCLUDED_RULES = {"delegated-coding"}
+# The originator the delegate skill's codex_app.py gives Codex App worker threads.
+WORKER_ORIGINATOR = "imo-delegate"
 SECTION_BUDGETS = {
     "compact": {
         "rules": (2, 420),
@@ -93,8 +95,25 @@ def _validate_args(args: list[str]) -> str | None:
     return None
 
 
-def _context_mode(args: list[str]) -> str:
-    return _arg_value(args, "--mode") or os.environ.get("IMO_CONTEXT_MODE") or DEFAULT_CONTEXT_MODE
+def _session_originator(data: dict) -> str | None:
+    path = data.get("transcript_path")
+    if not isinstance(path, str) or not path:
+        return None
+    try:
+        with open(path, encoding="utf-8") as transcript:
+            meta = json.loads(transcript.readline())
+    except (OSError, ValueError):
+        return None
+    payload = meta.get("payload") if isinstance(meta, dict) else None
+    return payload.get("originator") if isinstance(payload, dict) else None
+
+
+def _context_mode(args: list[str], data: dict) -> str:
+    mode = _arg_value(args, "--mode") or os.environ.get("IMO_CONTEXT_MODE")
+    if mode:
+        return mode
+    # Codex App workers share the daemon's environment, so their thread originator marks them instead.
+    return "worker" if _session_originator(data) == WORKER_ORIGINATOR else DEFAULT_CONTEXT_MODE
 
 
 def _read_hook_input() -> dict:
@@ -414,7 +433,7 @@ def main() -> int:
         return 64
 
     data = _read_hook_input()
-    mode = _context_mode(args)
+    mode = _context_mode(args, data)
     context, stats = _build_context_with_stats(data, mode)
     if "--stats" in args:
         print(json.dumps(stats, sort_keys=True))

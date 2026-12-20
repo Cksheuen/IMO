@@ -147,7 +147,7 @@ registration are equally deep, the local marker wins. Project state always
 lives under `~/.imo/projects/<project-id>/runtime/`.
 
 An ordinary Git repository needs no registration. A non-Git workspace root
-such as `/Users/bytedance/Documents/Projects/latam-c` must be registered once,
+such as `/path/to/workspace/projects` must be registered once,
 which still reports `repository files written: 0` and writes state only to
 `~/.imo/projects`:
 

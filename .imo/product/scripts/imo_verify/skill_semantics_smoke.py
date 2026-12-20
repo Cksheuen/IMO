@@ -22,7 +22,7 @@ def _run_skill_semantics_smoke() -> bool:
     checker = root / ".imo" / "product" / "scripts" / "check_skill_semantics.py"
 
     try:
-        for helper in ("start_worker.py", "worker_report.py"):
+        for helper in ("start_worker.py", "codex_app.py", "worker_report.py"):
             worker_helper = root / "skills/delegate/scripts" / helper
             proc = subprocess.run(
                 [sys.executable, str(worker_helper), "--self-test"],

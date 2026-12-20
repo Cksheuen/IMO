@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 import codex_context
 
@@ -190,6 +192,22 @@ def _run_learning_context_smoke() -> bool:
             if len(long_context) > 1400 or long_context.splitlines()[2] != directive:
                 print("[imo verify] failed: long worker paths dropped directive or exceeded budget", file=sys.stderr)
                 return False
+        # Codex App workers cannot carry IMO_CONTEXT_MODE; their transcript's originator selects worker mode.
+        with tempfile.TemporaryDirectory(prefix="imo-originator-") as raw:
+            transcript = Path(raw) / "rollout.jsonl"
+            app_env = {key: value for key, value in os.environ.items() if key != "IMO_CONTEXT_MODE"}
+            for originator, expected in (("imo-delegate", "worker"), ("Codex Desktop", "standard")):
+                transcript.write_text(json.dumps({
+                    "type": "session_meta", "payload": {"originator": originator},
+                }) + "\n", encoding="utf-8")
+                stats = subprocess.run(
+                    ["./imo", "codex", "context", "--stats"], cwd=ROOT, env=app_env,
+                    input=json.dumps({"transcript_path": str(transcript)}),
+                    capture_output=True, text=True, check=True,
+                )
+                if json.loads(stats.stdout).get("mode") != expected:
+                    print(f"[imo verify] failed: originator {originator} did not select {expected} mode", file=sys.stderr)
+                    return False
         for mode in ("tiny", "full"):
             for via_env in (True, False):
                 command = ["./imo", "codex", "context", "--empty"]

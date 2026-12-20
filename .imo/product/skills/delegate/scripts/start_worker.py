@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start a Codex worker in Herdr and dismiss startup prompts without trusting hooks."""
+"""Start a Codex worker in Herdr (or as a Codex App thread with --app) without trusting hooks."""
 
 from __future__ import annotations
 
@@ -21,21 +21,86 @@ class _PaneBusyError(RuntimeError):
     """The target pane has not become an available shell yet."""
 
 
-def _default_permissions(codex_root: Path) -> str | None:
-    # Python 3.9 has no tomllib; inspect only top-level double-quoted values.
+def _config_string(codex_root: Path, key: str, table: str | None = None) -> str | None:
+    # Python 3.9 has no tomllib; read one double-quoted value at the top level or in one [table].
     try:
         config = (codex_root / "config.toml").open(encoding="utf-8")
     except FileNotFoundError:
         return None
+    current = None
     with config:
         for line in config:
             line = line.strip()
             if line.startswith("["):
-                break
-            match = re.fullmatch(r'default_permissions\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?', line)
-            if match:
+                header = re.fullmatch(r"\[([^\[\]]+)\]\s*(?:#.*)?", line)
+                current = header.group(1).strip() if header else ""
+                continue
+            match = re.fullmatch(re.escape(key) + r'\s*=\s*("(?:[^"\\]|\\.)*")\s*(?:#.*)?', line)
+            if match and current == table:
                 return json.loads(match.group(1))
     return None
+
+
+def _default_permissions(codex_root: Path) -> str | None:
+    return _config_string(codex_root, "default_permissions")
+
+
+def _provider_api_key(codex_root: Path) -> str | None:
+    # API-key login with no stored key makes the Codex CLI exit with "API key auth is missing a key"
+    # even when the active provider carries its own bearer token; hand that token over as CODEX_API_KEY.
+    if os.environ.get("CODEX_API_KEY") or os.environ.get("OPENAI_API_KEY"):
+        return None
+    try:
+        auth = json.loads((codex_root / "auth.json").read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return None
+    if not isinstance(auth, dict) or auth.get("auth_mode") != "apikey" or auth.get("OPENAI_API_KEY"):
+        return None
+    provider = _config_string(codex_root, "model_provider")
+    if not provider:
+        return None
+    return _config_string(codex_root, "experimental_bearer_token", f"model_providers.{provider}")
+
+
+def _sandbox(codex_root: Path, read_only: bool) -> tuple[dict, str | None, str]:
+    """Config overrides, sandbox mode and label that keep a configured permission profile."""
+    permissions = _default_permissions(codex_root)
+    if not permissions:
+        mode = "read-only" if read_only else "workspace-write"
+        return {}, mode, mode
+    if not read_only:
+        return {}, None, f"profile:{permissions}"
+    if permissions.startswith(":"):
+        return {"default_permissions": ":read-only"}, None, "read-only"
+    key = permissions if re.fullmatch(r"[A-Za-z0-9_-]+", permissions) else json.dumps(permissions, ensure_ascii=False)
+    return {f"permissions.{key}.extends": ":read-only"}, None, f"profile:{permissions}:read-only"
+
+
+def _start_app(args: argparse.Namespace, extra: list[str]) -> int:
+    import codex_app
+
+    codex_root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+    config, sandbox_mode, sandbox = _sandbox(codex_root, args.read_only)
+    config.update(codex_app.worker_config(codex_root))
+    if args.effort:
+        config["model_reasoning_effort"] = args.effort
+    roots = extra[1::2]
+    if extra[::2] != ["--add-dir"] * len(roots) or len(roots) * 2 != len(extra):
+        print("start_worker: --app accepts only `-- --add-dir <dir>` extras", file=sys.stderr)
+        return 2
+    if roots:
+        config["sandbox_workspace_write.writable_roots"] = [str(Path(root).expanduser().resolve()) for root in roots]
+    started = codex_app.start_thread(
+        codex_root, name=args.name, cwd=args.cwd, model=args.model, sandbox=sandbox_mode,
+        config=config, deadline=_monotonic() + args.timeout,
+    )
+    thread_id = started["thread"]["id"]
+    print(json.dumps({
+        "name": args.name, "thread_id": thread_id, "model": started.get("model", args.model),
+        "effort": started.get("reasoningEffort"), "ready": True, "sandbox": sandbox,
+        "app_url": codex_app.app_url(thread_id),
+    }))
+    return 0
 
 
 def _herdr(deadline: float, *args: str, allow_not_ready: bool = False) -> dict:
@@ -45,7 +110,7 @@ def _herdr(deadline: float, *args: str, allow_not_ready: bool = False) -> dict:
     proc = subprocess.run(
         ["herdr", *args], capture_output=True, text=True, timeout=remaining,
     )
-    reading_screen = args[:2] == ("agent", "read")
+    reading_screen = args[:2] in {("agent", "read"), ("pane", "read")}
     try:
         payload = json.loads(proc.stdout or proc.stderr)
     except ValueError as exc:
@@ -86,33 +151,27 @@ def _start(args: argparse.Namespace, extra: list[str]) -> int:
         else:
             print("start_worker: pane too small; close a pane or pass --split-from a larger one", file=sys.stderr)
             return 2
+        codex_root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+        env = ["--env", "IMO_CONTEXT_MODE=worker"]
+        api_key = _provider_api_key(codex_root)
+        if api_key:
+            env.extend(["--env", f"CODEX_API_KEY={api_key}"])
         split = _herdr(
             deadline, "pane", "split", "--pane", pane["pane_id"], "--direction", direction,
-            "--cwd", args.cwd, "--no-focus", "--env", "IMO_CONTEXT_MODE=worker",
+            "--cwd", args.cwd, "--no-focus", *env,
         )
         pane_id = split["pane"]["pane_id"]
         codex_args = []
-        codex_root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
         if (codex_root / "imo-worker.config.toml").is_file():
             codex_args.extend(["--profile", "imo-worker"])
         codex_args.extend(["-m", args.model])
         if args.effort:
             codex_args.extend(["-c", f"model_reasoning_effort={args.effort}"])
-        permissions = _default_permissions(codex_root)
-        if permissions:
-            sandbox = f"profile:{permissions}"
-            if args.read_only:
-                if permissions.startswith(":"):
-                    override = 'default_permissions=":read-only"'
-                    sandbox = "read-only"
-                else:
-                    key = permissions if re.fullmatch(r"[A-Za-z0-9_-]+", permissions) else json.dumps(permissions, ensure_ascii=False)
-                    override = f'permissions.{key}.extends=":read-only"'
-                    sandbox += ":read-only"
-                codex_args.extend(["-c", override])
-        else:
-            sandbox = "read-only" if args.read_only else "workspace-write"
-            codex_args.extend(["-s", sandbox])
+        overrides, sandbox_mode, sandbox = _sandbox(codex_root, args.read_only)
+        for key, value in overrides.items():
+            codex_args.extend(["-c", f"{key}={json.dumps(value, ensure_ascii=False)}"])
+        if sandbox_mode:
+            codex_args.extend(["-s", sandbox_mode])
         codex_args.extend(["-a", "never"])
         retry_deadline = min(deadline, _monotonic() + 10)
         start_deadline = deadline
@@ -171,6 +230,13 @@ def _start(args: argparse.Namespace, extra: list[str]) -> int:
         pass
     finally:
         if pane_id is not None and not ready:
+            if not screen:
+                # Codex may have exited at launch (auth, flags); keep its message before closing the pane.
+                try:
+                    tail = _herdr(_monotonic() + 5, "pane", "read", pane_id)["read"]["text"]
+                    print("\n".join(tail.rstrip().splitlines()[-15:]), file=sys.stderr)
+                except (OSError, RuntimeError, KeyError, TimeoutError, subprocess.TimeoutExpired):
+                    pass
             try:
                 # Cleanup still needs a bounded chance after the startup deadline expires.
                 _herdr(_monotonic() + 5, "pane", "close", pane_id)
@@ -208,6 +274,9 @@ elif command == ["pane", "split"]:
     result = {"pane": {"pane_id": "worker-pane"}}
 elif command == ["pane", "close"]:
     result = {}
+elif command == ["pane", "read"]:
+    print(scenario.get("pane_text", ""), end="")
+    sys.exit(0)
 elif command == ["agent", "start"]:
     count = sum(call[:2] == command for call in previous)
     errors = scenario["start_errors"]
@@ -252,11 +321,12 @@ print(json.dumps({"result": result}))
             argv: list[str], width: int, screens: list[str | dict], statuses: list[str],
             *, height: int = 24, panes: list[dict] | None = None,
             start_errors: list[str] | None = None, start_times: list[float] | None = None,
+            pane_text: str = "",
         ) -> tuple:
             calls_path.write_text("", encoding="utf-8")
             (fixture / "scenario.json").write_text(json.dumps({
                 "width": width, "height": height, "panes": panes, "screens": screens, "statuses": statuses,
-                "start_errors": start_errors or ["agent_not_ready"],
+                "start_errors": start_errors or ["agent_not_ready"], "pane_text": pane_text,
             }), encoding="utf-8")
             output, errors = StringIO(), StringIO()
             clock = [0.0]
@@ -343,9 +413,16 @@ print(json.dumps({"result": result}))
                 )
                 assert code == 1 and error in errors and not output, errors
                 assert start_times == expected_times and elapsed == expected_elapsed, (start_times, elapsed)
-                assert calls[2:-1] == [calls[2]] * len(expected_times), calls
-                assert calls[-1] == ["pane", "close", "worker-pane"], calls
+                assert calls[2:-2] == [calls[2]] * len(expected_times), calls
+                assert calls[-2:] == [["pane", "read", "worker-pane"], ["pane", "close", "worker-pane"]], calls
                 assert sum(call[:2] == ["pane", "split"] for call in calls) == 1
+
+            code, output, errors, calls, _, _ = run(
+                ["exited", "--timeout", "1"], 158, [], [], start_errors=["timeout"],
+                pane_text="% codex -m deepseek-flash\nAPI key auth is missing a key.\n% ",
+            )
+            assert code == 1 and "API key auth is missing a key." in errors and not output, errors
+            assert calls[-2:] == [["pane", "read", "worker-pane"], ["pane", "close", "worker-pane"]], calls
 
             custom_codex_root = fixture / "custom-codex"
             custom_codex_root.mkdir()
@@ -362,6 +439,26 @@ print(json.dumps({"result": result}))
                 assert code == 0 and json.loads(output)["ready"], errors
                 profile_index = calls[2].index("--profile")
                 assert calls[2][profile_index + 1] == "imo-worker"
+
+                # API-key login without a stored key borrows the active provider's bearer token.
+                config = custom_codex_root / "config.toml"
+                auth = custom_codex_root / "auth.json"
+                config.write_text(
+                    'model_provider = "deepseek"\n[model_providers.other]\nexperimental_bearer_token = "sk-other"\n'
+                    '[model_providers.deepseek]\nexperimental_bearer_token = "sk-deep"\n', encoding="utf-8",
+                )
+                for auth_contents, environ, expected in (
+                    ('{"auth_mode": "apikey"}', {}, ["--env", "CODEX_API_KEY=sk-deep"]),
+                    ('{"auth_mode": "apikey", "OPENAI_API_KEY": "sk-stored"}', {}, []),
+                    ('{"auth_mode": "chatgpt"}', {}, []),
+                    ('{"auth_mode": "apikey"}', {"CODEX_API_KEY": "sk-env"}, []),
+                ):
+                    auth.write_text(auth_contents, encoding="utf-8")
+                    with patch.dict(os.environ, environ):
+                        code, output, errors, calls, _, _ = run(["keyed"], 158, [ready_line], ["idle"])
+                    assert code == 0, errors
+                    assert calls[1][-2 - len(expected):] == ["--env", "IMO_CONTEXT_MODE=worker", *expected], calls[1]
+                auth.unlink()
 
                 config = custom_codex_root / "config.toml"
                 for contents, read_only, expected_args, sandbox in (
@@ -472,8 +569,8 @@ print(json.dumps({"result": result}))
                 [{"error": {"code": "agent_not_idle", "message": "fixture read error"}}], [],
             )
             assert code == 1 and "agent_not_idle" in errors
-            assert calls[-2][:2] == ["agent", "read"] and not escape_times
-            assert calls[-1] == ["pane", "close", "worker-pane"]
+            assert calls[-3][:2] == ["agent", "read"] and not escape_times
+            assert calls[-2:] == [["pane", "read", "worker-pane"], ["pane", "close", "worker-pane"]]
 
             for effort_args in ([], ["--effort", "xhigh"]):
                 code, output, errors, _, escape_times, elapsed = run(
@@ -497,6 +594,29 @@ print(json.dumps({"result": result}))
             )
             assert code == 1 and "timed out" in errors
             assert output.splitlines() == stalled.splitlines()[-15:]
+
+            # --app needs no Herdr: it hands the same model, effort and sandbox to a Codex App thread.
+            import codex_app
+            started = {"thread": {"id": "thread-1"}, "model": "gpt-6-astra", "reasoningEffort": "xhigh"}
+            calls_path.write_text("", encoding="utf-8")
+            os.environ.pop("HERDR_ENV")
+            with patch.object(codex_app, "start_thread", return_value=started) as fake, redirect_stderr(StringIO()):
+                assert main(["app", "--app", "--", "-c", "x=1"]) == 2
+            assert fake.call_count == 0
+            with patch.object(codex_app, "start_thread", return_value=started) as fake, \
+                    redirect_stdout(StringIO()) as output:
+                assert main(["app", "--app", "--read-only", "--effort", "xhigh", "--cwd", str(fixture),
+                             "--", "--add-dir", str(fixture)]) == 0
+            assert fake.call_args.kwargs == {
+                "name": "app", "cwd": str(fixture), "model": "gpt-6-astra", "sandbox": "read-only",
+                "config": {"model_reasoning_effort": "xhigh", "sandbox_workspace_write.writable_roots": [str(fixture)]},
+                "deadline": fake.call_args.kwargs["deadline"],
+            }, fake.call_args
+            assert json.loads(output.getvalue()) == {
+                "name": "app", "thread_id": "thread-1", "model": "gpt-6-astra", "effort": "xhigh", "ready": True,
+                "sandbox": "read-only", "app_url": "codex://threads/thread-1",
+            }
+            assert calls_path.read_text(encoding="utf-8") == ""
     print("start_worker self-test: ok")
     return 0
 
@@ -514,6 +634,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--effort")
     parser.add_argument("--read-only", action="store_true")
     parser.add_argument("--split-from")
+    parser.add_argument("--app", action="store_true", help="start a Codex App thread instead of a Herdr pane")
     parser.add_argument("--timeout", type=float, default=90)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
@@ -521,15 +642,21 @@ def main(argv: list[str] | None = None) -> int:
         return _self_test()
     if not args.name:
         parser.error("name is required")
-    if os.environ.get("HERDR_ENV") != "1":
-        parser.error("run inside Herdr (HERDR_ENV=1)")
-    if not (args.split_from or os.environ.get("HERDR_PANE_ID")):
-        parser.error("--split-from or HERDR_PANE_ID is required")
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout must be a positive number")
     args.cwd = str(Path(args.cwd).expanduser().resolve())
     if not Path(args.cwd).is_dir():
         parser.error("--cwd must be an existing directory")
+    if args.app:
+        try:
+            return _start_app(args, extra)
+        except (OSError, RuntimeError, KeyError, TimeoutError, subprocess.TimeoutExpired) as exc:
+            print(f"start_worker: {exc}", file=sys.stderr)
+            return 1
+    if os.environ.get("HERDR_ENV") != "1":
+        parser.error("run inside Herdr (HERDR_ENV=1)")
+    if not (args.split_from or os.environ.get("HERDR_PANE_ID")):
+        parser.error("--split-from or HERDR_PANE_ID is required")
     try:
         return _start(args, extra)
     except (OSError, RuntimeError, KeyError) as exc:
