@@ -77,6 +77,17 @@ Before reading a large surface in full, identify:
    very large inputs.
 7. Report the search scope, filters, and any truncation in the handoff so a
    later session can continue without reloading the entire surface.
+8. When crossing a major task-modality or phase boundary (e.g. finishing
+   code/data investigation before writing an external tech doc or whiteboard,
+   or running blind workflow verification), or when a runtime session-health
+   alert (L2/L3 after multiple compactions or heavy step counts) fires, finish
+   the current atomic step and emit a concise paste-ready handoff prompt
+   (paths, baseline commits, locked constraints, remaining work) to continue
+   in a fresh session rather than dragging dirty context forward.
+9. Verify objective baseline facts in every handoff with lightweight commands
+   (e.g. `test -e`, `git status`, `ps`) both when emitting and when receiving
+   a handoff; never assume an upstream handoff's claimed file deletion, branch,
+   or service state without checking.
 
 ## Allowed Exceptions
 

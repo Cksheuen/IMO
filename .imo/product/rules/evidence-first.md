@@ -28,18 +28,19 @@ Apply the completion checks below when reporting a fix or feedback item as done.
 
 ## Priority
 
-Use this priority order when diagnosing:
+Use this priority order and **Provenance Lattice** when diagnosing or citing facts:
 
 ```text
 explicit user instruction
 > repository hard rules / specs
-> runtime evidence (full console error, logs, network trace)
-> local code evidence
-> hypothesis (must be verified against evidence, never acted on directly)
+> verified runtime/command evidence (full console error, logs, timing breakdown, live fs/git state)
+> official/canonical source code
+> design claim / prior handoff summary (must be re-verified before acting)
+> assumption / unknown (label explicitly; never fabricate numbers or act as settled fact)
 ```
 
-A hypothesis that has not been checked against runtime evidence is not a
-conclusion. State it as a guess and verify it before changing code.
+A hypothesis, handoff claim, or timeout/retry bump that has not been checked against runtime evidence is not a
+conclusion. Never raise timeouts/deadlines/retries before measuring per-stage latency and identifying the root bottleneck. State gaps as unknown and verify before changing code.
 
 ## Required Local Evidence
 

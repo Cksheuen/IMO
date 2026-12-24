@@ -7,7 +7,7 @@
       "status": "active",
       "owner_surface": ".imo/product/rules/delegated-coding.md",
       "trigger": "The user's standing request delegates substantive coding (clear code edits, searches and scans) to the owner-specified executor (designated coding worker, subagent or Codex) on the exact model they name. Main stays clean as orchestrator—planning, managing, designing, talking to the user, reviewing the full diff, checking and staging; an explicit direct-work instruction overrides.",
-      "context_summary": "Main plans, manages and reviews; delegate substantive coding to the owner-specified executor (coding worker, subagent or Codex) on the exact model the user names. Design, full-diff review, checks and staging stay in main; direct-work overrides.",
+      "context_summary": "Main plans, manages and reviews; isolate heavy phases in fresh contexts (research, coding via owner-specified executor on exact model the user names, fresh verifier). Direct-work overrides.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
@@ -133,7 +133,7 @@
       "status": "active",
       "owner_surface": ".imo/product/rules/focused-context-reading.md",
       "trigger": "Reading or reviewing large source files, documents, logs, generated artifacts, or repository-wide search results.",
-      "context_summary": "Search and filter large surfaces by keywords and structure before reading bounded slices; avoid redundant full-content context while preserving traceable evidence.",
+      "context_summary": "Search/filter large surfaces before bounded reads. Split cleanly via command-verified handoff (paths/git/constraints) on major phase shifts (code->docs) or session-health L2/L3 alerts.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
@@ -170,7 +170,7 @@
       "status": "active",
       "owner_surface": ".imo/product/rules/evidence-first.md",
       "trigger": "Diagnosing failures or unexpected behavior, validating host integrations, or reporting fixes and feedback changes as complete.",
-      "context_summary": "Diagnose from runtime evidence; verify actual consumers before claiming completion. Configured, started, tested and accepted are distinct.",
+      "context_summary": "Diagnose from runtime evidence (verified > source > claimed > unknown); profile bottlenecks before raising timeouts; verify actual consumers before claiming done.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
@@ -209,7 +209,7 @@
       "status": "active",
       "owner_surface": ".imo/product/rules/invariant-testing.md",
       "trigger": "Testing or guarding stateful workflows, classifiers, approval gates, parsers/transforms, or public repository boundaries.",
-      "context_summary": "Prove stateful flows with bounded BFS reachability/safety fences, exhaustive safety matrices, deterministic property corpora, count ratchets, and executable privacy/boundary guards.",
+      "context_summary": "Prove stateful flows with bounded BFS reachability/safety fences, exhaustive safety matrices, counterexample ratchets (non-relaxing guards + zero-FP safe corpus), and executable boundary checks.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",

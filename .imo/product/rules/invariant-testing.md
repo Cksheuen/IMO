@@ -54,8 +54,9 @@ Before writing tests, inspect:
      - Monotonicity and strict bounds (progress, confidence `[0, 1]`, size/budget ceilings)
    - Keep the entire suite deterministic and under a second so it runs on every edit.
 
-4. **Single-Direction Count Ratchets**
+4. **Single-Direction Count Ratchets & Rule Non-Relaxation**
    - When legacy debt cannot be eliminated in one pass (fixed sleeps in tests, hard-coded style literals, weak contract types, unmigrated prompts), record per-file counts in a committed baseline that may only stay flat or decrease; every new file starts at `0`.
+   - For guardrails, filters, and approval rules, enforce **monotonic safety (non-relaxation)**: $\forall x: \text{BaseBlock}(x) \Rightarrow \text{NewBlock}(x)$ unless explicitly exempted. Bind every hard rule to a failing-before-passing positive counterexample (must block) paired with a negative safe corpus (zero false positives); never relax an existing guard just to silence noise, and never put high-false-positive prose heuristics into hard blockers.
 
 5. **Executable Privacy & Architecture Guards**
    - Enforce repository privacy (no local user paths, private IPs, secrets, or internal org identifiers) and module/layer boundaries inside the repo's verify command so violations fail fast before push.

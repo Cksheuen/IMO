@@ -2,11 +2,14 @@
 
 ## Summary
 
-The user has a standing request: keep the main session clean as orchestrator
-(plan, manage, design, talk to the user, review the full diff, run checks and
-stage); delegate substantive coding (clear code edits, code searches and scans)
-to the owner-specified executor — e.g. designated coding worker, subagent, or
-Codex (via `delegate` when applicable) — on the exact model the user names. A
+The user has a standing request: keep the main session clean as a thin
+orchestrator (plan, manage, design, talk to the user, verify and stage); isolate
+heavy phases in fresh contexts so exploration, coding, verification and doc
+delivery do not pollute one another. Delegate substantive coding (clear code
+edits, searches and scans) to the owner-specified executor — e.g. designated
+coding worker, subagent, or Codex (via `delegate` when applicable) — on the
+exact model the user names, and use an independent read-only/fresh verifier
+rather than self-certifying complex changes inside a long dirty session. A
 direct-work instruction overrides this split. The standing request authorizes
 that route, but not new scope, publishing, destructive work, or silently
 switching the executor, model or provider.
@@ -54,8 +57,14 @@ Never pass full conversation history or credentials to a worker.
    a mismatch.
 3. One worker per file set, with the chosen model, compact context, no
    recursion, and a short report at the end.
-4. Read the full diff and run the check yourself before calling it done.
-5. On failure, read the evidence and narrow the task. After three failures of
+4. Keep exploration, implementation, and verification separated across fresh
+   contexts when a task spans multiple modules, heavy logs, or long iterations:
+   dispatch read-only research to gather condensed facts, implement in a clean
+   worker, and verify non-trivial diffs/docs with an independent fresh check
+   against the original requirements (never self-certify from a degraded
+   context).
+5. Read the full diff and run the check yourself before calling it done.
+6. On failure, read the evidence and narrow the task. After three failures of
    the same approach, report the blocker.
 
 ## Allowed Exceptions
