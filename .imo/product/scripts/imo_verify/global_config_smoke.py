@@ -188,9 +188,15 @@ def _assert_both_hosts(base: Path) -> None:
         {"hooks": [{"type": "command", "command": command}, {"type": "command", "command": "echo prompt"}]}]}}))
     proc = _run(global_root, codex_root, "install", "--host", "both", "--apply")
     assert proc.returncode == 0, proc.stderr
+    expected_skills = {
+        m["name"]
+        for m in json.loads((ROOT / ".imo/product/skills/modules.json").read_text(encoding="utf-8"))["modules"]
+        if m.get("default_enabled")
+    }
     for root in (codex_root, claude):
-        assert len(list((root / "skills").iterdir())) == 5
-        assert all(path.is_symlink() for path in (root / "skills").iterdir())
+        installed = list((root / "skills").iterdir())
+        assert {path.name for path in installed} == expected_skills
+        assert all(path.is_symlink() for path in installed)
     hooks = json.loads((codex_root / "hooks.json").read_text())["hooks"]
     assert hooks["SessionStart"][0]["hooks"][0]["command"] == command
     assert hooks["UserPromptSubmit"] == [{"hooks": [{"type": "command", "command": "echo prompt"}]}]

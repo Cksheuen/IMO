@@ -74,6 +74,18 @@
         "herdr",
         "codex"
       ]
+    },
+    {
+      "id": "multi-session-flywheel",
+      "name": "multi-session-flywheel",
+      "classification": "native",
+      "owner_surface": ".imo/product/skills/multi-session-flywheel",
+      "lifecycle": "adopted",
+      "default_enabled": true,
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     }
   ]
 }
