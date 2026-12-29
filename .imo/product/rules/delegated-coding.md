@@ -58,11 +58,12 @@ Never pass full conversation history or credentials to a worker.
 3. One worker per file set, with the chosen model, compact context, no
    recursion, and a short report at the end.
 4. Keep exploration, implementation, and verification separated across fresh
-   contexts when a task spans multiple modules, heavy logs, or long iterations:
-   dispatch read-only research to gather condensed facts, implement in a clean
-   worker, and verify non-trivial diffs/docs with an independent fresh check
-   against the original requirements (never self-certify from a degraded
-   context).
+   contexts when a task spans multiple modules, UI/visual deliverables, heavy
+   logs, or long iterations: dispatch read-only research to gather condensed
+   facts, implement in a clean worker, and run the `multi-session-flywheel`
+   skill (Developer Persona Lens + `precheck_sniffer.py` + fresh read-only
+   Dual-Track Blind Review until `blocking == 0`) before final sign-off (never
+   self-certify from a degraded context).
 5. Read the full diff and run the check yourself before calling it done.
 6. On failure, read the evidence and narrow the task. After three failures of
    the same approach, report the blocker.
