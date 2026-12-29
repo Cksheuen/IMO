@@ -86,6 +86,18 @@
         "direct"
       ],
       "external_dependencies": []
+    },
+    {
+      "id": "orchestrate",
+      "name": "orchestrate",
+      "classification": "native",
+      "owner_surface": ".imo/product/skills/orchestrate",
+      "lifecycle": "adopted",
+      "default_enabled": true,
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     }
   ]
 }
