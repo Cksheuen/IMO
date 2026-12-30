@@ -1,28 +1,34 @@
 ---
 name: orchestrate
 description: >-
-  Default parallel task orchestrator for everyday engineering work. Auto-trigger
-  whenever a request involves 2+ independent modules, files, bugs, repos,
-  reviews, audits, or multi-step fixes where parallel execution cuts wait time
-  (并行开发、多问题修复、跨模块改造、多路排查/调研/审查、swarm、orchestrate、提速减少等待).
-  Combines a thin Main Coordinator (plan, lock file ownership, review diffs,
-  verify in main repo) with local-configured dual-pool `swarm-lite` workers
-  (isolated worktrees for bounded code slices; read-only role=research for
-  investigation and blind review) via `cus governor`.
+  Main is the manager/coordinator by default: plan, lock file ownership,
+  dispatch, review diffs, and verify centrally. Never wait for the user to ask
+  for orchestration when >=2 independent tracks/modules/bugs/audits exist
+  (并行开发、多问题修复、跨模块改造、多路排查/调研/审查、swarm、orchestrate、提速).
+  Fast dual routing: parallel native `research` subagents (or bounded read-only
+  `swarm-lite`) for multi-angle reads/audits; `swarm-lite --tasks-file --write
+  --worktree` for parallel write slices in clean files, plus exclusive-ownership
+  subagents for dirty files that cannot branch cleanly from HEAD. Local-configured
+  workers via `cus governor`.
 ---
 
 # Orchestrate — Automatic Parallel Delivery
 
-Keep Main thin (plan, contract, diff review, verify) and fan out independent slices in parallel **before** serial work (>90% cache, zero write collisions).
+**Main is the manager/coordinator by default**: plan, lock file ownership, dispatch, review diffs, verify centrally. Keep Main thin and fan out independent slices before serial work (>90% cache, zero write collisions).
 
 ## Auto-Trigger Gate
 
+Never wait for the user to ask for orchestration when **>= 2 independent tracks/modules/bugs/audits** exist.
+
 | Task Shape | Route |
 | :--- | :--- |
-| **>= 2 independent write slices** (distinct files/modules/bugs/repos) | **Auto-dispatch `swarm-lite --tasks-file --write --worktree`** |
-| **>= 2 independent read/debug/audit/review angles** | **Auto-dispatch `swarm-lite --tasks-file`** (`role: "research"`, `read_only: true`) |
+| **>= 2 independent write slices** (distinct clean files/modules/bugs/repos) | **Auto-dispatch `swarm-lite --tasks-file --write --worktree`** |
+| **Dirty working-tree files cannot be branched cleanly from HEAD** | **Exclusive-ownership subagents**, one writer per file; never overlap dirty edits |
+| **>= 2 independent read/debug/audit/review angles** | **Parallel native `research` subagents** for fast read-only audits, or bounded `swarm-lite --tasks-file` (`role: "research"`, `read_only: true`) |
 | **Mixed build + audit/research** | **Dual-pool single fan-out** (`--write --worktree` + `role: "research"` via `cus governor`) |
-| **1–2 coupled files or quick lookup (< 2 min)** | Direct execution / single bounded worker |
+| **1-file trivial read/edit only** | Direct execution / single bounded worker |
+
+Never use **"< 2 min"** as an excuse to serialize multi-file or multi-track work.
 
 ## Five Hard Rules
 

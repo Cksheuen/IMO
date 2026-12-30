@@ -6,8 +6,8 @@
       "name": "Delegated Coding",
       "status": "active",
       "owner_surface": ".imo/product/rules/delegated-coding.md",
-      "trigger": "The user's standing request delegates substantive coding (clear code edits, searches and scans) to the owner-specified executor (designated coding worker, subagent or Codex) on the exact model they name. Main stays clean as orchestrator—planning, managing, designing, talking to the user, reviewing the full diff, checking and staging; an explicit direct-work instruction overrides.",
-      "context_summary": "Main plans, manages and reviews; isolate heavy phases via owner-specified executor on exact model the user names; run multi-session-flywheel (Persona Lens + precheck_sniffer + Dual-Track Blind Review, blocking=0) for UI/complex work.",
+      "trigger": "The user's standing request delegates substantive coding (clear code edits, searches and scans) to the owner-specified executor (designated coding worker, subagent or Codex) on the exact model they name. Main stays clean as thin coordinator/manager—planning, decomposing, designing, talking to the user, reviewing the full diff, checking and staging. At >=2 independent write slices OR >=2 independent read/audit/review angles, auto-fan-out in parallel via orchestrate BEFORE serial work: read-only research subagents for investigation/audit/review, or swarm-lite --write --worktree for implementation with exclusive file ownership. Only 1-file trivial lookups stay in Main; an explicit direct-work instruction overrides. Repository rules do not block this fan-out unless they explicitly restrict concurrent writes to the same resource.",
+      "context_summary": "Main is a thin coordinator/manager: at >=2 independent write slices or read/audit/review angles, auto-fan-out via orchestrate—read-only agents or swarm-lite --write --worktree with exclusive ownership—before serial work; delegate to the user-named executor/model and run flywheel for UI/complex work.",
       "priority_order": [
         "explicit_user_instruction",
         "repository_hard_rules_or_specs",
@@ -15,7 +15,7 @@
         "generic_agent_training_defaults"
       ],
       "overrides_generic_habits": [
-        "delegating read-only or purely explanatory work only to satisfy a generic policy",
+        "keeping >=2 independent read-only audit, review or investigation angles serial in Main",
         "parallel workers without independent ownership",
         "full conversation history to a worker instead of delta context",
         "session split as substitute for a bounded task",
