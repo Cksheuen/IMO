@@ -557,6 +557,52 @@ def _preflight_settings(path):
             raise ValueError(f"{path}: {event} hooks must be a list")
 
 
+def _extra_agent_skill_roots(args: argparse.Namespace) -> list[Path]:
+    """Return existing generic agent skill directories (~/.agents/skills, ~/.gemini/config/skills)
+    for real host installs. Isolated test runs that pass --global-root stay strictly scoped."""
+    if getattr(args, "global_root", None):
+        return []
+    home = Path.home()
+    roots: list[Path] = []
+    seen: set[Path] = set()
+    for candidate in (home / ".agents/skills", home / ".gemini/config/skills"):
+        if candidate.is_dir() or candidate.parent.is_dir():
+            resolved = candidate.resolve(strict=False)
+            if resolved not in seen:
+                seen.add(resolved)
+                roots.append(candidate)
+    return roots
+
+
+def _sync_extra_agent_skills(roots: list[Path]) -> list[str]:
+    """Mirror canonical IMO skill symlinks into existing ~/.agents/skills and ~/.gemini/config/skills
+    without overwriting unmanaged real directories."""
+    warnings: list[str] = []
+    modules = _load_modules()
+    source = (SOURCE_ROOT / ".imo/product/skills").resolve()
+    current_names = {m["name"] for m in modules}
+    for skill_root in roots:
+        skill_root.mkdir(parents=True, exist_ok=True)
+        for stale in list(skill_root.iterdir()):
+            if stale.name not in current_names and stale.is_symlink():
+                target = _resolved_link(stale)
+                if target is not None and target.is_relative_to(source):
+                    stale.unlink()
+        for module in modules:
+            name = module["name"]
+            link = skill_root / name
+            desired = (SOURCE_ROOT / module["owner_surface"]).resolve(strict=False)
+            if link.is_symlink():
+                if _resolved_link(link) != desired:
+                    link.unlink()
+                    os.symlink(str(desired), link)
+            elif link.exists():
+                warnings.append(f"skipped unmanaged extra skill path: {link}")
+            else:
+                os.symlink(str(desired), link)
+    return warnings
+
+
 def _install(args):
     root = _global_root(args)
     old = _load_manifest(root)
@@ -637,6 +683,12 @@ def _install(args):
             payload.pop("mounted_by", None)
         _write_manifest(root, payload)
         codex_context.write_standard_lines(global_root=root)
+        extra_roots = _extra_agent_skill_roots(args)
+        if extra_roots:
+            for warn in _sync_extra_agent_skills(extra_roots):
+                print(f"[imo global] note: {warn}", file=sys.stderr)
+            print(f"[imo global] synced {len(_load_modules())} skill links to extra agent roots: "
+                  + ", ".join(str(p) for p in extra_roots))
     except (OSError, ValueError) as exc:
         print(f"[imo global] {exc}", file=sys.stderr)
         return 1

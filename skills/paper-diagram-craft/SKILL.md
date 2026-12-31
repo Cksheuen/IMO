@@ -1,0 +1,1 @@
+../../.imo/product/skills/paper-diagram-craft/SKILL.md

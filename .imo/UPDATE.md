@@ -115,8 +115,12 @@ imo global status
 
 `global install --apply` defaults to both Claude Code and Codex; use `--host`
 to select one. It registers SessionStart hooks, projects skills, and adds the
-Codex `imo-worker` profile. Status, doctor, and uninstall default to recorded
-hosts. Test with `--global-root`, `--codex-root`, and `--claude-home`.
+Codex `imo-worker` profile. On real host installs (without `--global-root`),
+it also mirrors canonical IMO skill symlinks into existing `~/.agents/skills`
+and `~/.gemini/config/skills` roots (skipping unmanaged real directories) so
+Antigravity/Agents clients stay in sync with Claude Code and Codex. Status,
+doctor, and uninstall default to recorded hosts. Test with `--global-root`,
+`--codex-root`, and `--claude-home`.
 
 It also establishes Codex host ownership under
 `~/.imo/install/codex/`: `AGENTS.md` is rendered by IMO and linked from

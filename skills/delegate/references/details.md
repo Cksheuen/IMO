@@ -1,0 +1,1 @@
+../../../.imo/product/skills/delegate/references/details.md

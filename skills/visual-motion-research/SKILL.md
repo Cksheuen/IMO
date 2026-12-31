@@ -1,0 +1,1 @@
+../../.imo/product/skills/visual-motion-research/SKILL.md

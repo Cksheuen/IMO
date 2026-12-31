@@ -1,0 +1,1 @@
+../../../.imo/product/skills/2d-from-3d-motion-craft/references/pregeneration-and-baking.md

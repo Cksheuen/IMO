@@ -2,38 +2,29 @@
 
 ## Summary
 
-The user has a standing request: keep the main session clean as a thin
-coordinator/manager by default (plan, decompose, manage, design, talk to the
-user, verify and stage); isolate heavy phases in fresh contexts so exploration,
-coding, verification and doc delivery do not pollute one another. Whenever the
-request has `>=2` independent write slices or `>=2` independent
-read/audit/review angles, automatically fan out in parallel through
-`orchestrate` before serial Main work: use read-only research subagents for
-investigation, audit and review, and `swarm-lite --write --worktree` for
-implementation slices, with exclusive file/resource ownership for every
-writer. Delegate substantive coding (clear code edits, searches and scans) to
-the owner-specified executor — e.g. designated coding worker, subagent, or
-Codex (via `delegate` when applicable) — on the exact model the user names, and
-use an independent read-only/fresh verifier rather than self-certifying
-complex changes inside a long dirty session. A direct-work instruction
-overrides this split. The standing request authorizes that route, but not new
-scope, publishing, destructive work, or silently switching the executor, model
-or provider.
+The user has a standing request: keep Main thin as coordinator/manager (plan,
+decompose, design, talk to user, review diffs, verify, stage) and isolate heavy
+phases in fresh contexts. At `>=2` independent write slices or `>=2` independent
+read/audit/review angles, automatically fan out in parallel via `orchestrate`
+before serial Main work: read-only research subagents for investigation/audit/review,
+and `swarm-lite --write --worktree` for implementation slices with exclusive
+file/resource ownership. Delegate substantive coding (edits, searches, scans) to
+the owner-specified executor (coding worker, subagent, or Codex via `delegate`)
+on the exact named model, and use a fresh read-only verifier instead of
+self-certifying in a dirty session. Explicit direct-work instructions override.
+Standing authorization never widens scope, publishes, deletes data, or silently
+switches executor, model, or provider.
 
 ## Trigger
 
-- A clear code edit, code search or scan, including a bounded implementation fix.
-- At least two independent write slices, or at least two independent
-  read/audit/review angles: automatic parallel fan-out before serial
-  exploration or implementation.
-- The user asks for a worker.
-- A worker is about to be started, prompted, checked or merged back.
+- Any clear code edit, search, or scan, including bounded fixes.
+- `>=2` independent write slices or `>=2` independent read/audit/review angles
+  (auto-fan-out before serial work).
+- The user requests a worker, or a worker is started, prompted, checked, or
+  merged back.
 
-Questions, planning, design decisions, worker coordination and the final
-integrated diff/check review stay with Main. Only one-file trivial lookups
-stay in Main instead of fanning out; substantive searches and multi-angle
-investigations are delegated. The standing delegation request also applies to
-small, clear code tasks.
+Questions, planning, design decisions, coordination, and final integrated
+diff/check review stay in Main; only 1-file trivial lookups avoid fan-out.
 
 ## Priority
 

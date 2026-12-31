@@ -1,0 +1,1 @@
+../../.imo/product/skills/2d-from-3d-motion-craft/SKILL.md

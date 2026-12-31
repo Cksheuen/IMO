@@ -1,0 +1,1 @@
+../../../.imo/product/skills/paper-diagram-craft/references/palettes-and-templates.md

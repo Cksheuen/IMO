@@ -112,3 +112,23 @@ reach `blocking == 0` before closing the stage.
   options to the developer.
 - **Milestone preview**: freeze a named consumer preview (`preview_v<N>_*` or
   equivalent) at every stable pass so the developer can steer early.
+
+## 6. HTML Visual Acceptance Page (UI / Interaction Changes)
+
+When verifying UI, state-machine, or visual changes across real browser or
+device runs, do not dump raw screenshots into a folder with prose-only claims.
+Deliver a self-contained local HTML visual acceptance page alongside the
+captured shots:
+
+1. **Top summary bar**: target commit/task, device or viewport, code-level BFS
+   coverage count, live visual pass rate, and temporary mock/proxy cleanup
+   status.
+2. **State verification table**: `# | Path / State | Action | Observed Result | Verdict`
+   with anchor links jumping to each screenshot card.
+3. **Grouped Before / After comparison cards**: horizontal multi-frame strips
+   for each case (including mid-transition/race keyframes when testing motion
+   or navigation), captioned with exact state labels, click-to-zoom lightbox,
+   and left/right keyboard navigation.
+4. **Delivery & cleanup**: share the `file://` URL without auto-opening the
+   browser; remove temporary test mocks/proxies after capture without touching
+   pre-existing user proxy rules.

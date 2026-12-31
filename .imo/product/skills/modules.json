@@ -98,6 +98,42 @@
         "direct"
       ],
       "external_dependencies": []
+    },
+    {
+      "id": "paper-diagram-craft",
+      "name": "paper-diagram-craft",
+      "classification": "native",
+      "owner_surface": ".imo/product/skills/paper-diagram-craft",
+      "lifecycle": "adopted",
+      "default_enabled": true,
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
+    },
+    {
+      "id": "2d-from-3d-motion-craft",
+      "name": "2d-from-3d-motion-craft",
+      "classification": "native",
+      "owner_surface": ".imo/product/skills/2d-from-3d-motion-craft",
+      "lifecycle": "adopted",
+      "default_enabled": true,
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
+    },
+    {
+      "id": "visual-motion-research",
+      "name": "visual-motion-research",
+      "classification": "native",
+      "owner_surface": ".imo/product/skills/visual-motion-research",
+      "lifecycle": "adopted",
+      "default_enabled": true,
+      "allowed_integration_modes": [
+        "direct"
+      ],
+      "external_dependencies": []
     }
   ]
 }

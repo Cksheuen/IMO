@@ -103,9 +103,9 @@ def _run_learning_context_smoke() -> bool:
                 print(f"[imo verify] failed: {mode} context includes removed header lines", file=sys.stderr)
                 return False
             for marker in (
-                "Main plans, manages and reviews",
-                "owner-specified executor",
-                "exact model the user names",
+                "Main is a thin coordinator/manager",
+                "auto-fan-out via orchestrate",
+                "user-named executor/model",
             ):
                 if marker not in mode_context:
                     print(f"[imo verify] failed: {mode} delegation missing {marker}", file=sys.stderr)
